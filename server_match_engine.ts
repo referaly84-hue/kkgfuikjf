@@ -4129,8 +4129,14 @@ function techProblems(f: any, tid: string, side?: "home" | "away") {
 }
 
 var OWNER_STALE_MS = 24e4;
+var GEN_CHUNK_HARD_TIMEOUT_MS = 8 * 60 * 1000;
 var activeGenTokens =  new Set<string>();
 var claimingIds =  new Set<string>();
+
+function fixtureLastBeat(f: any): number {
+  if (!f) return 0;
+  return Math.max(Number(f._ownerAt || 0), Number(f.genProgress?.updatedAt || 0));
+}
 
 function isOwnedByOtherInstance(f: any) {
   if (!__srvCtx.pgActive || !f || !f._ownerId || f._ownerId === __srvCtx.INSTANCE_ID) return false;
@@ -4245,19 +4251,32 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
     }
   }
   const curBefore = __srvCtx.fx(id);
-  if (!curBefore || curBefore.status === "done" || curBefore.status === "live") return;
+  if (!curBefore || curBefore.status === "done" || curBefore.status === "live") {
+    if (curBefore) persistFixtureFast(curBefore);
+    return;
+  }
   const priorAiCalls = Number(f.aiCalls || 0);
   const genStartedAt = Date.now();
   const genToken = __srvCtx.uid();
+  const mfForCap = __srvCtx.resolveMatchFormat(f);
   f._genToken = genToken;
   f._ownerId = __srvCtx.INSTANCE_ID;
-  f._ownerAt = Date.now();
+  f._ownerAt = genStartedAt;
   f.status = "generating";
   f.err = "";
   f.hold = null;
+  f.genProgress = {
+    ...(f.genProgress && typeof f.genProgress === "object" ? f.genProgress : {}),
+    upToMin: Number(f.genProgress?.upToMin || 0),
+    totalMin: mfForCap.totalMinutes || 90,
+    completedChunks: Number(f.genProgress?.completedChunks || 0),
+    totalChunks: mfForCap.periodsCount || 2,
+    nextFromMin: Number(f.genProgress?.nextFromMin || 1),
+    updatedAt: genStartedAt,
+    chunkStartedAt: genStartedAt
+  };
   activeGenTokens.add(genToken);
   persistFixtureFast(f);
-  const mfForCap = __srvCtx.resolveMatchFormat(f);
   const tbForCap = __srvCtx.resolveMatchTieBreakerRule(f);
   const baseCap = +__srvCtx.db.settings.maxAiCalls || 12;
   const minCapNeeded = mfForCap.periodsCount + (tbForCap.hasExtraTime ? tbForCap.extraPeriodsCount + 2 : 0) + 4;
@@ -4323,7 +4342,16 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
       aiCallsBase = savedCp ? Number(savedCp.aiCalls || priorAiCalls || 0) : 0;
       f.aiCalls = aiCallsBase;
       if (!canResumeCp && f.genProgress) {
-        f.genProgress = null;
+        const freshAt = Date.now();
+        f.genProgress = {
+          upToMin: 0,
+          totalMin: mfForCap.totalMinutes || 90,
+          completedChunks: 0,
+          totalChunks: mfForCap.periodsCount || 2,
+          nextFromMin: 1,
+          updatedAt: freshAt,
+          chunkStartedAt: freshAt
+        };
       }
       if (light) {
         const r = await genLight(ctx);
@@ -4351,13 +4379,15 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
           const totalCalls = aiCallsBase + store.calls;
           f.aiCalls = totalCalls;
           if (upToMin < totalMin) {
+            const segDoneAt = Date.now();
             f.genProgress = {
               upToMin,
               totalMin,
               completedChunks: periods.filter(([, pb]) => pb <= upToMin).length,
               totalChunks: periods.length,
               nextFromMin: upToMin + 1,
-              updatedAt: Date.now()
+              updatedAt: segDoneAt,
+              chunkStartedAt: segDoneAt
             };
             await __srvCtx.putMatchNow(id, {
               partial: true,
@@ -4604,6 +4634,9 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
       cf._genToken = null;
       cf._ownerId = null;
       cf._ownerAt = 0;
+      cf.genProgress = Number(cf.genProgress?.upToMin || 0) > 0
+        ? { ...cf.genProgress, updatedAt: 0, chunkStartedAt: 0 }
+        : null;
       if (!cf.err) cf.err = "Генерация прервана до завершения.";
       persistFixtureFast(cf);
     }
@@ -5484,19 +5517,36 @@ function appendShootoutEventsToMatch(f: any, m: any, emitLive = false) {
 function reclaimStaleMatches(now = Date.now()) {
   let reclaimed = 0;
   let touched = false;
+  const resetStaleFixture = (f: any, errMsg: string) => {
+    if (f._genToken) activeGenTokens.delete(f._genToken);
+    if (timers[f.id]) {
+      clearTimeout(timers[f.id]);
+      delete timers[f.id];
+    }
+    f.status = "scheduled";
+    f.hold = null;
+    f._genToken = null;
+    f._ownerId = null;
+    f._ownerAt = 0;
+    f.genProgress = Number(f.genProgress?.upToMin || 0) > 0
+      ? { ...f.genProgress, updatedAt: 0, chunkStartedAt: 0 }
+      : null;
+    f.autoRetries = Number(f.autoRetries || 0) + 1;
+    if (!f.noAuto) {
+      f.autoRetryAt = Math.max(Number(f.autoRetryAt || 0), now + 15_000);
+    }
+    if (!f.err) f.err = errMsg;
+    persistFixtureFast(f);
+    reclaimed++;
+    touched = true;
+  };
   for (const f of __srvCtx.db?.fixtures || []) {
     if (!f) continue;
     if (isOwnedByOtherInstance(f)) continue;
     if (f.status === "queued") {
       const inLocalQueue = queue.some((j) => j.id === f.id);
       if (!inLocalQueue && !claimingIds.has(f.id)) {
-        f.status = "scheduled";
-        f.hold = null;
-        f._genToken = null;
-        f._ownerId = null;
-        f._ownerAt = 0;
-        reclaimed++;
-        touched = true;
+        resetStaleFixture(f, "");
       }
     } else if (f.status === "generating") {
       if (f.hold) {
@@ -5506,44 +5556,25 @@ function reclaimStaleMatches(now = Date.now()) {
             beginLive(f.id);
             touched = true;
           }
-        } else if (now - Number(f.genProgress?.updatedAt || f._ownerAt || 0) > OWNER_STALE_MS) {
-          f.status = "scheduled";
-          f.hold = null;
-          f._genToken = null;
-          f._ownerId = null;
-          f._ownerAt = 0;
-          if (!f.err) f.err = "Ожидание запуска трансляции истекло без данных матча — статус сброшен.";
-          reclaimed++;
-          touched = true;
+        } else if (now - fixtureLastBeat(f) > OWNER_STALE_MS) {
+          resetStaleFixture(f, "Ожидание запуска трансляции истекло без данных матча — статус сброшен.");
         }
       } else {
         const hasActiveLocalToken = !!(f._genToken && activeGenTokens.has(f._genToken));
-        const lastBeat = Number(f.genProgress?.updatedAt || f._ownerAt || 0);
+        const lastBeat = fixtureLastBeat(f);
         const isStale = lastBeat <= 0 || (now - lastBeat > OWNER_STALE_MS);
+        const chunkStarted = Number(f.genProgress?.chunkStartedAt || f.genProgress?.updatedAt || f._ownerAt || 0);
+        const isChunkHung = chunkStarted > 0 && (now - chunkStarted > GEN_CHUNK_HARD_TIMEOUT_MS);
         const isOrphanedLocal = !hasActiveLocalToken && (!__srvCtx.pgActive || f._ownerId === __srvCtx.INSTANCE_ID || !f._ownerId);
         if (!hasActiveLocalToken && (isOrphanedLocal || isStale)) {
-          f.status = "scheduled";
-          f.hold = null;
-          f._genToken = null;
-          f._ownerId = null;
-          f._ownerAt = 0;
-          if (!f.err) f.err = "Предыдущая генерация была прервана или зависла — статус сброшен.";
-          reclaimed++;
-          touched = true;
-        } else if (hasActiveLocalToken && isStale && now - lastBeat > OWNER_STALE_MS * 2) {
-          f.status = "scheduled";
-          f.hold = null;
-          f._genToken = null;
-          f._ownerId = null;
-          f._ownerAt = 0;
-          if (!f.err) f.err = "Генерация превысила лимит времени и была сброшена.";
-          reclaimed++;
-          touched = true;
+          resetStaleFixture(f, "Предыдущая генерация была прервана или зависла — статус сброшен.");
+        } else if (hasActiveLocalToken && ((isStale && now - lastBeat > OWNER_STALE_MS * 2) || isChunkHung)) {
+          resetStaleFixture(f, "Генерация превысила лимит времени и была сброшена.");
         }
       }
     }
   }
-  if (touched) __srvCtx.save("fixtures");
+  if (touched && !__srvCtx.pgActive) __srvCtx.save("fixtures");
   return reclaimed;
 }
 

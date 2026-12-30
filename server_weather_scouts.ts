@@ -184,13 +184,30 @@ async function pgTryClaimFixture(id: any, instanceId: any, opts: { allowStatuses
   try {
     const r = await __srvCtx.q(
       `UPDATE fixtures
-       SET data = jsonb_set(
-         jsonb_set(
-           jsonb_set(data, '{status}', '"generating"'::jsonb),
-           '{_ownerId}', to_jsonb($2::text)
-         ),
-         '{_ownerAt}', to_jsonb($3::bigint)
-       )
+       SET data = CASE
+         WHEN jsonb_typeof(data->'genProgress') = 'object' THEN
+           jsonb_set(
+             jsonb_set(
+               jsonb_set(
+                 jsonb_set(
+                   jsonb_set(data, '{status}', '"generating"'::jsonb),
+                   '{_ownerId}', to_jsonb($2::text)
+                 ),
+                 '{_ownerAt}', to_jsonb($3::bigint)
+               ),
+               '{genProgress,updatedAt}', to_jsonb($3::bigint)
+             ),
+             '{genProgress,chunkStartedAt}', to_jsonb($3::bigint)
+           )
+         ELSE
+           jsonb_set(
+             jsonb_set(
+               jsonb_set(data, '{status}', '"generating"'::jsonb),
+               '{_ownerId}', to_jsonb($2::text)
+             ),
+             '{_ownerAt}', to_jsonb($3::bigint)
+           )
+       END
        WHERE id = $1
          AND (
            (data->>'status') = ANY($4::text[])
@@ -219,7 +236,17 @@ function pgRefreshOwner(id: any, instanceId: any) {
   if (!__srvCtx.pgActive) return;
   const now = Date.now();
   __srvCtx.q(
-    `UPDATE fixtures SET data = jsonb_set(data, '{_ownerAt}', to_jsonb($3::bigint)) WHERE id = $1 AND (data->>'_ownerId') = $2`,
+    `UPDATE fixtures
+     SET data = CASE
+       WHEN jsonb_typeof(data->'genProgress') = 'object' THEN
+         jsonb_set(
+           jsonb_set(data, '{_ownerAt}', to_jsonb($3::bigint)),
+           '{genProgress,updatedAt}', to_jsonb($3::bigint)
+         )
+       ELSE
+         jsonb_set(data, '{_ownerAt}', to_jsonb($3::bigint))
+     END
+     WHERE id = $1 AND (data->>'_ownerId') = $2`,
     [id, instanceId, now]
   ).catch(() => {
   });

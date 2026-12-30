@@ -507,7 +507,7 @@ function renderStaticPage(
   const canonicalUrl = `${baseUrl}${opts.canonicalPath}`;
   const ogImg = opts.ogImageUrl || `${baseUrl}${DEFAULT_OG_IMAGE_PATH}`;
   const cfg = getSeoConfig(ctx);
-  const appVer = ctx.getAppVersion?.() || "1.1.4";
+  const appVer = ctx.getAppVersion?.() || "1.1.5";
   const pageTitle = opts.title.includes(SITE_SHORT_NAME) ? opts.title : `${opts.title} — ${SITE_NAME}`;
 
   const graph: any[] = [
@@ -1575,7 +1575,7 @@ ${body}
 
   app.get("/about", (req: Request, res: Response) => {
     const stats = getStatsSnapshot(ctx);
-    const appVer = ctx.getAppVersion?.() || "1.1.4";
+    const appVer = ctx.getAppVersion?.() || "1.1.5";
     const baseUrl = resolveSiteUrl(ctx, req);
     const html = renderStaticPage(ctx, req, {
       canonicalPath: "/about",

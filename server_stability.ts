@@ -662,6 +662,16 @@ export function createStabilityController(ctx: StabilityContext) {
     return existing;
   }
 
+  function resolveIncidentByFingerprint(fp: string): boolean {
+    const inc = incidents.find((x) => x.fingerprint === fp && x.status !== "resolved");
+    if (!inc) return false;
+    inc.status = "resolved";
+    inc.resolvedAt = Date.now();
+    saveDiskIncidentsSoon();
+    persistIncidentToPg(inc);
+    return true;
+  }
+
   function recordGenerationFailure(opts: {
     fixture?: any;
     errText: string;
@@ -730,6 +740,9 @@ export function createStabilityController(ctx: StabilityContext) {
   function recordGenerationSuccess(opts: { fixture?: any; ms?: number; fallback?: boolean }) {
     metrics.generation.success++;
     if (opts.ms && opts.ms > 0) metrics.generation.totalMs += opts.ms;
+    if (opts.fixture?.id) {
+      resolveIncidentByFingerprint(`wd:stuck_gen:${opts.fixture.id}`);
+    }
     if (opts.fallback) {
       metrics.generation.fallbacks++;
       const f = opts.fixture;
@@ -861,21 +874,31 @@ export function createStabilityController(ctx: StabilityContext) {
       const now = Date.now();
       const curSeason = ctx.S();
 
+      // Reclaim orphaned or hung local generations first so recovered matches do not spam critical alerts.
+      ctx.reclaimStaleMatches?.(now);
+
+      const activeStuckFps = new Set<string>();
       for (const f of db.fixtures) {
         if (!f || (f.season && f.season !== curSeason)) continue;
         if (f.status === "generating" && !f.hold) {
-          const lastBeat = Number(f.genProgress?.updatedAt || f._ownerAt || 0);
-          if (lastBeat > 0 && now - lastBeat > 4 * 60 * 1000) {
+          const lastBeat = Math.max(Number(f._ownerAt || 0), Number(f.genProgress?.updatedAt || 0));
+          const chunkBeat = Number(f.genProgress?.chunkStartedAt || lastBeat || 0);
+          const beatStale = lastBeat > 0 && now - lastBeat > 4 * 60 * 1000;
+          const chunkStale = chunkBeat > 0 && now - chunkBeat > 8 * 60 * 1000;
+          if (beatStale || chunkStale) {
             metrics.generation.stuckDetected++;
             const matchLabel = `${ctx.tn(f.home)} — ${ctx.tn(f.away)}`;
-            const staleMin = Math.round((now - lastBeat) / 60000);
+            const staleRef = beatStale ? lastBeat : chunkBeat;
+            const staleMin = Math.round((now - staleRef) / 60000);
+            const fp = `wd:stuck_gen:${f.id}`;
+            activeStuckFps.add(fp);
             recordIncident({
               severity: "critical",
               source: "watchdog",
               category: "stuck_generating",
               title: `Зависла генерация матча: ${matchLabel}`,
               message: `Матч в статусе «generating» уже ${staleMin} мин. без обновления прогресса`,
-              fingerprint: `wd:stuck_gen:${f.id}`,
+              fingerprint: fp,
               details: {
                 fixtureId: f.id,
                 fixtureLabel: matchLabel,
@@ -885,6 +908,12 @@ export function createStabilityController(ctx: StabilityContext) {
               },
             });
           }
+        }
+      }
+
+      for (const inc of incidents) {
+        if (inc.status !== "resolved" && inc.fingerprint.startsWith("wd:stuck_gen:") && !activeStuckFps.has(inc.fingerprint)) {
+          resolveIncidentByFingerprint(inc.fingerprint);
         }
       }
 
@@ -898,6 +927,8 @@ export function createStabilityController(ctx: StabilityContext) {
           fingerprint: "wd:queue_stalled",
           details: { queueLength: ctx.getQueueLength() },
         });
+      } else {
+        resolveIncidentByFingerprint("wd:queue_stalled");
       }
 
       if (ctx.areAllProvidersAuthBlocked(now)) {
@@ -913,8 +944,6 @@ export function createStabilityController(ctx: StabilityContext) {
           });
         }
       }
-
-      ctx.reclaimStaleMatches?.(now);
     } catch (e: any) {
       console.error("[Stability watchdog]", e?.message || e);
     }
@@ -1543,9 +1572,13 @@ export function createStabilityController(ctx: StabilityContext) {
       const { token, chatIds } = resolveAlertTargets();
       const loginAvgMs = metrics.login.attempts ? Math.round(metrics.login.totalMs / metrics.login.attempts) : 0;
       const genAvgMs = metrics.generation.success ? Math.round(metrics.generation.totalMs / metrics.generation.success) : 0;
-      const stuckGenCount = (db?.fixtures || []).filter(
-        (f: any) => f && f.status === "generating" && !f.hold && (Date.now() - Number(f.genProgress?.updatedAt || f._ownerAt || 0) > 4 * 60 * 1000)
-      ).length;
+      const nowOv = Date.now();
+      const stuckGenCount = (db?.fixtures || []).filter((f: any) => {
+        if (!f || f.status !== "generating" || f.hold) return false;
+        const lastBeat = Math.max(Number(f._ownerAt || 0), Number(f.genProgress?.updatedAt || 0));
+        const chunkBeat = Number(f.genProgress?.chunkStartedAt || lastBeat || 0);
+        return (lastBeat > 0 && nowOv - lastBeat > 4 * 60 * 1000) || (chunkBeat > 0 && nowOv - chunkBeat > 8 * 60 * 1000);
+      }).length;
 
       res.json({
         ok: 1,

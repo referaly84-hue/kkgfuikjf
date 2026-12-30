@@ -401,9 +401,9 @@ const BASE_APP_VERSION = (() => {
   try {
     const pkgPath = path3.resolve(path3.dirname(fileURLToPath(import.meta.url)), "package.json");
     const pkg = JSON.parse(fs3.readFileSync(pkgPath, "utf8"));
-    return String(pkg?.version || "1.1.4");
+    return String(pkg?.version || "1.1.5");
   } catch {
-    return "1.1.4";
+    return "1.1.5";
   }
 })();
 

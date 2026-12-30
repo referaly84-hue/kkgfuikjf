@@ -1194,7 +1194,7 @@ async function boot() {
       return;
     }
     markBooted();
-    const ver = (document.getElementById('app-ver-tag')?.textContent || '').trim() || 'v1.1.4';
+    const ver = (document.getElementById('app-ver-tag')?.textContent || '').trim() || 'v1.1.5';
     setHtml($('#app'), `
       <div class="panel" style="max-width:460px;margin:20px auto;text-align:center;padding:22px 16px">
         <div style="font-size:28px;margin-bottom:8px">📡</div>
@@ -1572,7 +1572,7 @@ function drawChrome() {
 
   const verEl = document.getElementById('app-ver-tag');
   if (verEl) {
-    const vStr = 'v' + String(S.st?.version || '1.1.4');
+    const vStr = 'v' + String(S.st?.version || '1.1.5');
     if (verEl.textContent !== vStr && !verEl.textContent.includes('Сброс')) {
       verEl.textContent = vStr;
       verEl.title = vStr;

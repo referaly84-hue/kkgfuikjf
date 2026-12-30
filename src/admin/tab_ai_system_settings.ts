@@ -706,8 +706,8 @@ export async function renderAdminAiSystemSettingsTab(rt: AdminTabRuntime): Promi
     ` : ''}
     <label style="margin-top:10px">Адрес сайта (для ссылок в Telegram)</label><input id="url" value="${__cliCtx.e(s.siteUrl)}" placeholder="https://mysite.ru">
     <label style="margin-top:10px">Версия приложения (отображается сразу везде)</label>
-    <input id="s_app_version" value="${__cliCtx.e(s.appVersion || '')}" placeholder="${__cliCtx.e(s.activeAppVersion || '1.1.4')}" maxlength="32">
-    <div class="muted small" style="margin-top:2px">Сейчас активно: <b>v${__cliCtx.e(s.activeAppVersion || '1.1.4')}</b>. Обновляется сразу в углу экрана, <code>/api/health</code>, бэкапах, алертах об ошибках и гайде (если оставить пустым — берётся из <code>package.json</code>).</div>
+    <input id="s_app_version" value="${__cliCtx.e(s.appVersion || '')}" placeholder="${__cliCtx.e(s.activeAppVersion || '1.1.5')}" maxlength="32">
+    <div class="muted small" style="margin-top:2px">Сейчас активно: <b>v${__cliCtx.e(s.activeAppVersion || '1.1.5')}</b>. Обновляется сразу в углу экрана, <code>/api/health</code>, бэкапах, алертах об ошибках и гайде (если оставить пустым — берётся из <code>package.json</code>).</div>
     <div id="s_tg_bindings_box" style="margin-top:12px"></div></div>
     <div class="panel">
       <h3 style="margin:0 0 6px">Поиск и нейросети (SEO, Яндекс Вебмастер, ЭПОС)</h3>
