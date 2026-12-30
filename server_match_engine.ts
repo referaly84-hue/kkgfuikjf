@@ -2892,9 +2892,12 @@ function buildExtraTimeContext(ctx: any, tieRule: ReturnType<typeof __srvCtx.res
   };
 }
 
-function prepareEventsForExtraTime(events: any[], regTotalMin: number, tieRule: ReturnType<typeof __srvCtx.resolveMatchTieBreakerRule>) {
+function prepareEventsForExtraTime(events: any[], regTotalMin: number, tieRule: ReturnType<typeof __srvCtx.resolveMatchTieBreakerRule>, aggInfo?: { aggH: number; aggA: number; isTwoLeg?: boolean } | null) {
   const copy = [...(events || [])];
   const ftIdx = copy.findIndex((x) => x.type === "fulltime");
+  const leadText = aggInfo?.isTwoLeg
+    ? `По сумме двух матчей равенство (${aggInfo.aggH}:${aggInfo.aggA}) — впереди дополнительное время (${tieRule.extraFormatLabel}${tieRule.goldenGoal ? ", правило золотого гола" : ""}).`
+    : `Основное время завершено вничью — впереди дополнительное время (${tieRule.extraFormatLabel}${tieRule.goldenGoal ? ", правило золотого гола" : ""}).`;
   const breakEv = {
     min: ftIdx >= 0 ? Math.max(regTotalMin, Number(copy[ftIdx]?.min) || regTotalMin) : regTotalMin,
     sec: 59,
@@ -2903,7 +2906,7 @@ function prepareEventsForExtraTime(events: any[], regTotalMin: number, tieRule: 
     isExtraTimeBreak: true,
     players: [],
     pids: [],
-    text: `Основное время завершено вничью — впереди дополнительное время (${tieRule.extraFormatLabel}${tieRule.goldenGoal ? ", правило золотого гола" : ""}).`
+    text: leadText
   };
   if (ftIdx >= 0) {
     return [...copy.slice(0, ftIdx), breakEv];
@@ -2911,14 +2914,38 @@ function prepareEventsForExtraTime(events: any[], regTotalMin: number, tieRule: 
   return [...copy, breakEv];
 }
 
+function shouldTriggerExtraTime(
+  f: any,
+  regH: number,
+  regA: number,
+  tieRule: ReturnType<typeof __srvCtx.resolveMatchTieBreakerRule>
+): { trigger: boolean; aggInfo: { aggH: number; aggA: number; isTwoLeg: boolean } | null } {
+  if (!tieRule?.hasExtraTime) return { trigger: false, aggInfo: null };
+  const isCupRplTwoLeg = f?.comp === "cup" && f?.cupPath === "rpl_playoff" && (Number(f?.leg) === 1 || Number(f?.leg) === 2);
+  const isPlayoff = f?.comp === "playoff" || f?.comp === "playoff_rpl_fnl";
+  if (isCupRplTwoLeg || isPlayoff) {
+    const legNum = isCupRplTwoLeg ? Number(f?.leg || 0) : Number(f?.playoffLeg || 0);
+    const isMedia = String(f?.playoffTieId || "").startsWith("media");
+    if (legNum === 1 && !isMedia) return { trigger: false, aggInfo: null };
+    if (legNum === 2) {
+      const agg = computePlayoffTwoLegAggregate(f, regH, regA);
+      if (!agg) return { trigger: false, aggInfo: null };
+      return { trigger: agg.isTied, aggInfo: { aggH: agg.aggH, aggA: agg.aggA, isTwoLeg: true } };
+    }
+  }
+  return { trigger: regH === regA, aggInfo: null };
+}
+
 async function genLight(ctx: any) {
   const mf = ctx?.matchFormat || __srvCtx.resolveMatchFormat({});
   const totalMin = mf.totalMinutes || 90;
-  const tieRule = ctx.tieBreakerRule || __srvCtx.resolveMatchTieBreakerRule({ comp: ctx.compId, intraSquad: ctx.intraSquad, friendlyConditions: ctx.friendlyConditions });
+  const fxObj = ctx?.fid ? __srvCtx.fx(ctx.fid) : null;
+  const tieRule = ctx.tieBreakerRule || __srvCtx.resolveMatchTieBreakerRule(fxObj || { comp: ctx.compId, intraSquad: ctx.intraSquad, friendlyConditions: ctx.friendlyConditions });
   const runEtAfterLight = async (baseRes: { events: any[]; stats: any; note: string; energyReport: any; refereeReport: any; varReport?: any; fallback?: boolean }) => {
     const [regH, regA] = rescore(baseRes.events);
-    if (regH !== regA || !tieRule.hasExtraTime) return baseRes;
-    let combinedEvents = prepareEventsForExtraTime(baseRes.events, totalMin, tieRule);
+    const etDecision = shouldTriggerExtraTime(fxObj, regH, regA, tieRule);
+    if (!etDecision.trigger) return baseRes;
+    let combinedEvents = prepareEventsForExtraTime(baseRes.events, totalMin, tieRule, etDecision.aggInfo);
     const etCtx = buildExtraTimeContext(ctx, tieRule, totalMin);
     const etPeriods = buildExtraTimePeriods(totalMin, tieRule);
     const preEtLen = combinedEvents.length;
@@ -4362,8 +4389,9 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
         }
         const [regH, regA] = rescore(events);
         const tieRule = ctx.tieBreakerRule || __srvCtx.resolveMatchTieBreakerRule(f);
-        if (regH === regA && tieRule.hasExtraTime && stillValid()) {
-          events = prepareEventsForExtraTime(events, totalMin, tieRule);
+        const etDecision = shouldTriggerExtraTime(f, regH, regA, tieRule);
+        if (etDecision.trigger && stillValid()) {
+          events = prepareEventsForExtraTime(events, totalMin, tieRule, etDecision.aggInfo);
           const etCtx = buildExtraTimeContext(ctx, tieRule, totalMin);
           const etPeriods = buildExtraTimePeriods(totalMin, tieRule);
           const preEtLen = events.length;
@@ -5070,6 +5098,24 @@ function sanitizeShootoutText(txt: string): string {
   return s.trim();
 }
 
+function computePlayoffTwoLegAggregate(f: any, hgOverride?: number, agOverride?: number): { leg1: any; aggH: number; aggA: number; isTied: boolean } | null {
+  if (!f) return null;
+  const isCupRplTwoLeg = f.comp === "cup" && f.cupPath === "rpl_playoff" && Number(f.leg) === 2;
+  const isPlayoffLeg2 = (f.comp === "playoff" || f.comp === "playoff_rpl_fnl" || (String(f.comp || "").startsWith("tournament_") && !!f.tournamentPlayoff)) && Number(f.playoffLeg) === 2;
+  if (!isCupRplTwoLeg && !isPlayoffLeg2) return null;
+  const leg1 = isCupRplTwoLeg
+    ? (__srvCtx.db.fixtures || []).find((x: any) => x.comp === "cup" && x.season === f.season && x.tieId === f.tieId && Number(x.leg) === 1)
+    : (__srvCtx.db.fixtures || []).find((x: any) => x.season === f.season && x.playoffTieId === f.playoffTieId && Number(x.playoffLeg) === 1);
+  if (!leg1 || (leg1.status !== "done" && leg1.hg === null)) return null;
+  const samePair = (leg1.home === f.home && leg1.away === f.away) || (leg1.home === f.away && leg1.away === f.home);
+  if (!samePair) return null;
+  const curH = hgOverride !== undefined ? Number(hgOverride || 0) : Number(f.hg || 0);
+  const curA = agOverride !== undefined ? Number(agOverride || 0) : Number(f.ag || 0);
+  const aggH = (leg1.home === f.home ? Number(leg1.hg || 0) : Number(leg1.ag || 0)) + curH;
+  const aggA = (leg1.home === f.home ? Number(leg1.ag || 0) : Number(leg1.hg || 0)) + curA;
+  return { leg1, aggH, aggA, isTied: aggH === aggA };
+}
+
 function needsPlayoffTieShootout(f: any): boolean {
   if (!f) return false;
   const isTrnPo = String(f.comp || "").startsWith("tournament_") && !!f.tournamentPlayoff;
@@ -5077,21 +5123,12 @@ function needsPlayoffTieShootout(f: any): boolean {
   if (f.comp !== "playoff" && f.comp !== "playoff_rpl_fnl" && !isTrnPo && !isCupRplTwoLeg) return false;
   if (isCupRplTwoLeg) {
     if (Number(f.leg) !== 2) return false;
-    const leg1 = (__srvCtx.db.fixtures || []).find((x: any) => x.comp === "cup" && x.season === f.season && x.tieId === f.tieId && Number(x.leg) === 1);
-    if (!leg1 || (leg1.status !== "done" && leg1.hg === null)) return false;
-    const teamH = f.home;
-    const aggH = (leg1.home === teamH ? (leg1.hg || 0) : (leg1.ag || 0)) + (f.hg || 0);
-    const aggA = (leg1.home === teamH ? (leg1.ag || 0) : (leg1.hg || 0)) + (f.ag || 0);
-    return aggH === aggA;
+    return !!computePlayoffTwoLegAggregate(f)?.isTied;
   }
-  if (f.playoffLeg === 2) {
-    const leg1 = (__srvCtx.db.fixtures || []).find((x: any) => x.season === f.season && x.playoffTieId === f.playoffTieId && x.playoffLeg === 1);
-    if (!leg1 || (leg1.status !== "done" && leg1.hg === null)) return false;
-    const aggH = (leg1.ag || 0) + (f.hg || 0);
-    const aggA = (leg1.hg || 0) + (f.ag || 0);
-    return aggH === aggA;
+  if (Number(f.playoffLeg) === 2) {
+    return !!computePlayoffTwoLegAggregate(f)?.isTied;
   }
-  if (!f.playoffLeg || (f.playoffLeg === 1 && String(f.playoffTieId || "").startsWith("media"))) {
+  if (!f.playoffLeg || (Number(f.playoffLeg) === 1 && String(f.playoffTieId || "").startsWith("media"))) {
     return (f.hg ?? 0) === (f.ag ?? 0);
   }
   return false;

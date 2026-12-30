@@ -219,16 +219,19 @@ function checkPlayoffShootout(f: any, m: any = null) {
     }
     return;
   }
-  if (f.playoffLeg === 2) {
-    const leg1 = __srvCtx.db.fixtures.find((x) => x.season === f.season && x.playoffTieId === f.playoffTieId && x.playoffLeg === 1);
+  if (Number(f.playoffLeg) === 2) {
+    const leg1 = __srvCtx.db.fixtures.find((x) => x.season === f.season && x.playoffTieId === f.playoffTieId && Number(x.playoffLeg) === 1);
     if (leg1 && (leg1.status === "done" || leg1.hg !== null)) {
-      const aggH = (leg1.ag || 0) + (f.hg || 0);
-      const aggA = (leg1.hg || 0) + (f.ag || 0);
-      if (aggH === aggA && !f.pen) {
-        f.pen = __srvCtx.shootout(f, m);
+      const samePair = (leg1.home === f.home && leg1.away === f.away) || (leg1.home === f.away && leg1.away === f.home);
+      if (samePair) {
+        const aggH = (leg1.home === f.home ? Number(leg1.hg || 0) : Number(leg1.ag || 0)) + Number(f.hg || 0);
+        const aggA = (leg1.home === f.home ? Number(leg1.ag || 0) : Number(leg1.hg || 0)) + Number(f.ag || 0);
+        if (aggH === aggA && !f.pen) {
+          f.pen = __srvCtx.shootout(f, m);
+        }
       }
     }
-  } else if (!f.playoffLeg || f.playoffLeg === 1 && f.playoffTieId?.startsWith("media")) {
+  } else if (!f.playoffLeg || (Number(f.playoffLeg) === 1 && String(f.playoffTieId || "").startsWith("media"))) {
     if (f.hg === f.ag && !f.pen) {
       f.pen = __srvCtx.shootout(f, m);
     }

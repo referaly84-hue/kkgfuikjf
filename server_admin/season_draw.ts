@@ -871,82 +871,137 @@ function getSeasonPlayoffs(targetSeason: any) {
   const rplRows = __srvCtx.table("rpl");
   const fnlRows = __srvCtx.table("fnl");
   const goldRows = __srvCtx.table("2la_gold");
-  const rpl13 = rplRows[12] || { id: "rubin", name: "\u0420\u0443\u0431\u0438\u043D", pos: 13 };
-  const rpl14 = rplRows[13] || { id: "fakel", name: "\u0424\u0430\u043A\u0435\u043B", pos: 14 };
-  const fnl3 = fnlRows[2] || { id: "volga-ulyanovsk", name: "\u0412\u043E\u043B\u0433\u0430 \u0423\u043B\u044C\u044F\u043D\u043E\u0432\u0441\u043A", pos: 3 };
-  const fnl4 = fnlRows[3] || { id: "yenisey", name: "\u0415\u043D\u0438\u0441\u0435\u0439", pos: 4 };
-  const fnl16 = fnlRows[15] || { id: "sokol", name: "\u0421\u043E\u043A\u043E\u043B", pos: 16 };
-  const gold3 = goldRows[2] || { id: "mashuk-kmv", name: "\u041C\u0430\u0448\u0443\u043A-\u041A\u041C\u0412", pos: 3 };
   const allPlayoffFx = (__srvCtx.db.fixtures || []).filter((f) => f.season === season && (f.comp === "playoff" || f.comp === "playoff_rpl_fnl"));
-  const tieDefs = [
+  const tieSpecs = [
     {
       id: "rpl_fnl_1",
       category: "rpl_fnl",
       categoryTitle: "\u0421\u0442\u044B\u043A\u0438: \u0420\u041F\u041B \u21C4 \u041F\u0435\u0440\u0432\u0430\u044F \u043B\u0438\u0433\u0430 (\u041F\u0430\u0440\u0430 1)",
-      title: `${rpl13.name} (13-\u0435 \u0420\u041F\u041B) \u2014 ${fnl4.name} (4-\u0435 \u0424\u041D\u041B)`,
+      higherComp: "rpl",
+      higherPlace: 13,
+      higherLabel: "\u0420\u041F\u041B",
+      lowerComp: "fnl",
+      lowerPlace: 4,
+      lowerLabel: "\u0424\u041D\u041B",
       twoLegged: true,
-      teamHigher: { id: rpl13.id, name: rpl13.name, comp: "rpl", place: 13, logo: __srvCtx.teamLogo(rpl13.id) },
-      teamLower: { id: fnl4.id, name: fnl4.name, comp: "fnl", place: 4, logo: __srvCtx.teamLogo(fnl4.id) }
+      previewHigher: rplRows[12] || null,
+      previewLower: fnlRows[3] || null
     },
     {
       id: "rpl_fnl_2",
       category: "rpl_fnl",
       categoryTitle: "\u0421\u0442\u044B\u043A\u0438: \u0420\u041F\u041B \u21C4 \u041F\u0435\u0440\u0432\u0430\u044F \u043B\u0438\u0433\u0430 (\u041F\u0430\u0440\u0430 2)",
-      title: `${rpl14.name} (14-\u0435 \u0420\u041F\u041B) \u2014 ${fnl3.name} (3-\u0435 \u0424\u041D\u041B)`,
+      higherComp: "rpl",
+      higherPlace: 14,
+      higherLabel: "\u0420\u041F\u041B",
+      lowerComp: "fnl",
+      lowerPlace: 3,
+      lowerLabel: "\u0424\u041D\u041B",
       twoLegged: true,
-      teamHigher: { id: rpl14.id, name: rpl14.name, comp: "rpl", place: 14, logo: __srvCtx.teamLogo(rpl14.id) },
-      teamLower: { id: fnl3.id, name: fnl3.name, comp: "fnl", place: 3, logo: __srvCtx.teamLogo(fnl3.id) }
+      previewHigher: rplRows[13] || null,
+      previewLower: fnlRows[2] || null
     },
     {
       id: "fnl_gold_1",
       category: "fnl_gold",
       categoryTitle: "\u0421\u0442\u044B\u043A\u0438: \u041F\u0435\u0440\u0432\u0430\u044F \u043B\u0438\u0433\u0430 \u21C4 2-\u044F \u043B\u0438\u0433\u0430 \xAB\u0410\xBB \xAB\u0417\u043E\u043B\u043E\u0442\u043E\xBB",
-      title: `${fnl16.name} (16-\u0435 \u0424\u041D\u041B) \u2014 ${gold3.name} (3-\u0435 \u0417\u043E\u043B\u043E\u0442\u043E)`,
+      higherComp: "fnl",
+      higherPlace: 16,
+      higherLabel: "\u0424\u041D\u041B",
+      lowerComp: "2la_gold",
+      lowerPlace: 3,
+      lowerLabel: "\u0417\u043E\u043B\u043E\u0442\u043E",
       twoLegged: true,
-      teamHigher: { id: fnl16.id, name: fnl16.name, comp: "fnl", place: 16, logo: __srvCtx.teamLogo(fnl16.id) },
-      teamLower: { id: gold3.id, name: gold3.name, comp: "2la_gold", place: 3, logo: __srvCtx.teamLogo(gold3.id) }
+      previewHigher: fnlRows[15] || null,
+      previewLower: goldRows[2] || null
     }
   ];
-  const ties = tieDefs.map((def) => {
-    const fxList = allPlayoffFx.filter((f) => f.playoffTieId === def.id || (f.home === def.teamHigher.id && f.away === def.teamLower.id || f.home === def.teamLower.id && f.away === def.teamHigher.id)).sort((a, b) => (a.playoffLeg || 1) - (b.playoffLeg || 1) || (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")));
-    const leg1 = fxList[0];
-    const leg2 = fxList[1];
-    const isDone = def.twoLegged ? !!leg1 && !!leg2 && leg1.status === "done" && leg2.status === "done" : !!leg1 && leg1.status === "done";
-    let scoreText = "\u2014";
-    let winnerId = null;
-    let winnerName = null;
-    let winnerNote = "";
-    if (def.twoLegged) {
-      if (leg1 && leg2 && leg1.status === "done" && leg2.status === "done") {
-        const isLeg1LowerHome = leg1.home === def.teamLower.id;
-        const lowerLeg1 = isLeg1LowerHome ? leg1.hg ?? 0 : leg1.ag ?? 0;
-        const higherLeg1 = isLeg1LowerHome ? leg1.ag ?? 0 : leg1.hg ?? 0;
-        const isLeg2HigherHome = leg2.home === def.teamHigher.id;
-        const higherLeg2 = isLeg2HigherHome ? leg2.hg ?? 0 : leg2.ag ?? 0;
-        const lowerLeg2 = isLeg2HigherHome ? leg2.ag ?? 0 : leg2.hg ?? 0;
-        const totalHigher = higherLeg1 + higherLeg2;
-        const totalLower = lowerLeg1 + lowerLeg2;
-        if (totalHigher > totalLower) {
-          winnerId = def.teamHigher.id;
-        } else if (totalLower > totalHigher) {
-          winnerId = def.teamLower.id;
-        } else {
-          if (!leg2.pen) leg2.pen = __srvCtx.shootout(leg2);
-          const leg2HomeWon = leg2.pen?.winner === "home";
-          winnerId = isLeg2HigherHome ? leg2HomeWon ? def.teamHigher.id : def.teamLower.id : leg2HomeWon ? def.teamLower.id : def.teamHigher.id;
-        }
-        winnerName = winnerId ? __srvCtx.tn(winnerId) : "";
-        scoreText = `${leg1.hg}:${leg1.ag}, ${leg2.hg}:${leg2.ag} (\u043F\u043E \u0441\u0443\u043C\u043C\u0435 ${totalHigher}:${totalLower}${leg2.pen ? `, \u043F\u0435\u043D. ${leg2.pen.hg}:${leg2.pen.ag}` : ""})`;
-        winnerNote = winnerId === def.teamLower.id ? `\u041F\u043E\u0431\u0435\u0434\u0430 ${winnerName} (\u0432\u044B\u0445\u043E\u0434 \u0432 ${def.teamHigher.comp === "rpl" ? "\u0420\u041F\u041B" : "\u041F\u0435\u0440\u0432\u0443\u044E \u043B\u0438\u0433\u0443"})` : `\u041F\u043E\u0431\u0435\u0434\u0430 ${winnerName} (\u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u043F\u0438\u0441\u043A\u0438)`;
-      } else if (leg1 && leg1.status === "done") {
-        scoreText = `1-\u0439 \u043C\u0430\u0442\u0447: ${leg1.hg}:${leg1.ag} (\u043E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043D\u0435 \u0441\u044B\u0433\u0440\u0430\u043D)`;
+  let mutatedFixtures = false;
+  const ties = tieSpecs.map((spec) => {
+    const fxByTieId = allPlayoffFx
+      .filter((f) => f.playoffTieId === spec.id)
+      .sort((a, b) => (Number(a.playoffLeg) || 1) - (Number(b.playoffLeg) || 1) || (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")));
+    const fxList = fxByTieId.length
+      ? fxByTieId
+      : (spec.previewHigher && spec.previewLower
+          ? allPlayoffFx
+              .filter((f) => !f.playoffTieId && ((f.home === spec.previewHigher.id && f.away === spec.previewLower.id) || (f.home === spec.previewLower.id && f.away === spec.previewHigher.id)))
+              .sort((a, b) => (Number(a.playoffLeg) || 1) - (Number(b.playoffLeg) || 1) || (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")))
+          : []);
+    const leg1 = fxList.find((f) => Number(f.playoffLeg) === 1) || fxList[0] || null;
+    const leg2 = fxList.find((f) => Number(f.playoffLeg) === 2) || fxList[1] || null;
+    const metaFx = fxList.find((f) => f.playoffTeamHigherId && f.playoffTeamLowerId) || null;
+    let teamHigher: any = null;
+    let teamLower: any = null;
+    if (metaFx) {
+      const hId = String(metaFx.playoffTeamHigherId);
+      const lId = String(metaFx.playoffTeamLowerId);
+      const hComp = metaFx.playoffTeamHigherComp || spec.higherComp;
+      const lComp = metaFx.playoffTeamLowerComp || spec.lowerComp;
+      const hPlace = Number(metaFx.playoffTeamHigherPlace || spec.higherPlace);
+      const lPlace = Number(metaFx.playoffTeamLowerPlace || spec.lowerPlace);
+      teamHigher = { id: hId, name: __srvCtx.tn(hId) || metaFx.playoffTeamHigherName || hId, comp: hComp, place: hPlace, logo: __srvCtx.teamLogo(hId) };
+      teamLower = { id: lId, name: __srvCtx.tn(lId) || metaFx.playoffTeamLowerName || lId, comp: lComp, place: lPlace, logo: __srvCtx.teamLogo(lId) };
+    } else if (fxList.length) {
+      const hId = String(leg2 ? leg2.home : (leg1?.away || ""));
+      const lId = String(leg2 ? leg2.away : (leg1?.home || ""));
+      if (hId && lId) {
+        teamHigher = { id: hId, name: __srvCtx.tn(hId) || hId, comp: spec.higherComp, place: spec.higherPlace, logo: __srvCtx.teamLogo(hId) };
+        teamLower = { id: lId, name: __srvCtx.tn(lId) || lId, comp: spec.lowerComp, place: spec.lowerPlace, logo: __srvCtx.teamLogo(lId) };
       }
-    } else {
-      if (leg1 && leg1.status === "done") {
+    } else if (spec.previewHigher && spec.previewLower) {
+      teamHigher = { id: spec.previewHigher.id, name: spec.previewHigher.name, comp: spec.higherComp, place: spec.higherPlace, logo: __srvCtx.teamLogo(spec.previewHigher.id) };
+      teamLower = { id: spec.previewLower.id, name: spec.previewLower.name, comp: spec.lowerComp, place: spec.lowerPlace, logo: __srvCtx.teamLogo(spec.previewLower.id) };
+    }
+    const title = teamHigher && teamLower
+      ? `${teamHigher.name} (${teamHigher.place}-\u0435 ${spec.higherLabel}) \u2014 ${teamLower.name} (${teamLower.place}-\u0435 ${spec.lowerLabel})`
+      : "\u041D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u043A\u043E\u043C\u0430\u043D\u0434 \u0432 \u0442\u0430\u0431\u043B\u0438\u0446\u0435";
+    const isDone = spec.twoLegged ? !!leg1 && !!leg2 && leg1.status === "done" && leg2.status === "done" : !!leg1 && leg1.status === "done";
+    let scoreText = "\u2014";
+    let winnerId: string | null = null;
+    let winnerName: string | null = null;
+    let winnerNote = "";
+    if (teamHigher && teamLower) {
+      if (spec.twoLegged) {
+        if (leg1 && leg2 && leg1.status === "done" && leg2.status === "done") {
+          const isLeg1HigherHome = leg1.home === teamHigher.id;
+          const higherLeg1 = isLeg1HigherHome ? Number(leg1.hg ?? 0) : Number(leg1.ag ?? 0);
+          const lowerLeg1 = isLeg1HigherHome ? Number(leg1.ag ?? 0) : Number(leg1.hg ?? 0);
+          const isLeg2HigherHome = leg2.home === teamHigher.id;
+          const higherLeg2 = isLeg2HigherHome ? Number(leg2.hg ?? 0) : Number(leg2.ag ?? 0);
+          const lowerLeg2 = isLeg2HigherHome ? Number(leg2.ag ?? 0) : Number(leg2.hg ?? 0);
+          const totalHigher = higherLeg1 + higherLeg2;
+          const totalLower = lowerLeg1 + lowerLeg2;
+          if (totalHigher > totalLower) {
+            winnerId = teamHigher.id;
+          } else if (totalLower > totalHigher) {
+            winnerId = teamLower.id;
+          } else {
+            if (!leg2.pen) {
+              leg2.pen = __srvCtx.shootout(leg2);
+              mutatedFixtures = true;
+            }
+            const leg2HomeWon = leg2.pen?.winner === "home";
+            winnerId = isLeg2HigherHome ? (leg2HomeWon ? teamHigher.id : teamLower.id) : (leg2HomeWon ? teamLower.id : teamHigher.id);
+          }
+          winnerName = winnerId ? __srvCtx.tn(winnerId) : "";
+          const etSuffix = leg2.playedExtraTime ? ", \u0434\u043E\u043F. \u0432\u0440." : "";
+          const penSuffix = leg2.pen ? `, \u043F\u0435\u043D. ${leg2.pen.hg}:${leg2.pen.ag}` : "";
+          scoreText = `${leg1.hg}:${leg1.ag}, ${leg2.hg}:${leg2.ag} (\u043F\u043E \u0441\u0443\u043C\u043C\u0435 ${totalHigher}:${totalLower}${etSuffix}${penSuffix})`;
+          winnerNote = winnerId === teamLower.id
+            ? `\u041F\u043E\u0431\u0435\u0434\u0430 ${winnerName} (\u0432\u044B\u0445\u043E\u0434 \u0432 ${teamHigher.comp === "rpl" ? "\u0420\u041F\u041B" : "\u041F\u0435\u0440\u0432\u0443\u044E \u043B\u0438\u0433\u0443"})`
+            : `\u041F\u043E\u0431\u0435\u0434\u0430 ${winnerName} (\u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u043F\u0438\u0441\u043A\u0438)`;
+        } else if (leg1 && leg1.status === "done") {
+          scoreText = `1-\u0439 \u043C\u0430\u0442\u0447: ${leg1.hg}:${leg1.ag} (\u043E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043D\u0435 \u0441\u044B\u0433\u0440\u0430\u043D)`;
+        }
+      } else if (leg1 && leg1.status === "done") {
         if ((leg1.hg ?? 0) > (leg1.ag ?? 0)) winnerId = leg1.home;
         else if ((leg1.ag ?? 0) > (leg1.hg ?? 0)) winnerId = leg1.away;
         else {
-          if (!leg1.pen) leg1.pen = __srvCtx.shootout(leg1);
+          if (!leg1.pen) {
+            leg1.pen = __srvCtx.shootout(leg1);
+            mutatedFixtures = true;
+          }
           winnerId = leg1.pen?.winner === "home" ? leg1.home : leg1.away;
         }
         winnerName = winnerId ? __srvCtx.tn(winnerId) : "";
@@ -955,7 +1010,14 @@ function getSeasonPlayoffs(targetSeason: any) {
       }
     }
     return {
-      ...def,
+      id: spec.id,
+      category: spec.category,
+      categoryTitle: spec.categoryTitle,
+      title,
+      twoLegged: spec.twoLegged,
+      teamHigher,
+      teamLower,
+      locked: !!fxList.length,
       legs: fxList.map((f: any) => __srvCtx.pubFx(f)),
       isDone,
       scoreText,
@@ -964,7 +1026,10 @@ function getSeasonPlayoffs(targetSeason: any) {
       winnerNote
     };
   });
-  const totalRequired = tieDefs.reduce((acc, t) => acc + (t.twoLegged ? 2 : 1), 0);
+  if (mutatedFixtures) {
+    __srvCtx.save("fixtures");
+  }
+  const totalRequired = tieSpecs.reduce((acc, t) => acc + (t.twoLegged ? 2 : 1), 0);
   const playedCount = allPlayoffFx.filter((f) => f.status === "done").length;
   const isCreated = allPlayoffFx.length >= totalRequired;
   const allTiesDone = isCreated && ties.every((t) => t.isDone);
@@ -983,120 +1048,128 @@ function generateSeasonPlayoffs(targetSeason: any) {
   const rplRows = __srvCtx.table("rpl");
   const fnlRows = __srvCtx.table("fnl");
   const goldRows = __srvCtx.table("2la_gold");
-  const rpl13 = rplRows[12] || { id: "rubin", name: "\u0420\u0443\u0431\u0438\u043D" };
-  const rpl14 = rplRows[13] || { id: "fakel", name: "\u0424\u0430\u043A\u0435\u043B" };
-  const fnl3 = fnlRows[2] || { id: "volga-ulyanovsk", name: "\u0412\u043E\u043B\u0433\u0430 \u0423\u043B\u044C\u044F\u043D\u043E\u0432\u0441\u043A" };
-  const fnl4 = fnlRows[3] || { id: "yenisey", name: "\u0415\u043D\u0438\u0441\u0435\u0439" };
-  const fnl16 = fnlRows[15] || { id: "sokol", name: "\u0421\u043E\u043A\u043E\u043B" };
-  const gold3 = goldRows[2] || { id: "mashuk-kmv", name: "\u041C\u0430\u0448\u0443\u043A-\u041A\u041C\u0412" };
+  if (rplRows.length < 14) {
+    throw new Error("\u0412 \u0442\u0430\u0431\u043B\u0438\u0446\u0435 \u0420\u041F\u041B \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u043A\u043E\u043C\u0430\u043D\u0434 \u0434\u043B\u044F \u0444\u043E\u0440\u043C\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u0441\u0442\u044B\u043A\u043E\u0432 (\u043D\u0443\u0436\u043D\u043E \u043C\u0438\u043D\u0438\u043C\u0443\u043C 14).");
+  }
+  if (fnlRows.length < 16) {
+    throw new Error("\u0412 \u0442\u0430\u0431\u043B\u0438\u0446\u0435 \u041F\u0435\u0440\u0432\u043E\u0439 \u043B\u0438\u0433\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u043A\u043E\u043C\u0430\u043D\u0434 \u0434\u043B\u044F \u0444\u043E\u0440\u043C\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u0441\u0442\u044B\u043A\u043E\u0432 (\u043D\u0443\u0436\u043D\u043E \u043C\u0438\u043D\u0438\u043C\u0443\u043C 16).");
+  }
+  if (goldRows.length < 3) {
+    throw new Error("\u0412 \u0442\u0430\u0431\u043B\u0438\u0446\u0435 \u0433\u0440\u0443\u043F\u043F\u044B \xAB\u0417\u043E\u043B\u043E\u0442\u043E\xBB \u0412\u0442\u043E\u0440\u043E\u0439 \u043B\u0438\u0433\u0438 \xAB\u0410\xBB \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u043A\u043E\u043C\u0430\u043D\u0434 \u0434\u043B\u044F \u0444\u043E\u0440\u043C\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u0441\u0442\u044B\u043A\u043E\u0432 (\u043D\u0443\u0436\u043D\u043E \u043C\u0438\u043D\u0438\u043C\u0443\u043C 3).");
+  }
+  const rpl13 = rplRows[12];
+  const rpl14 = rplRows[13];
+  const fnl3 = fnlRows[2];
+  const fnl4 = fnlRows[3];
+  const fnl16 = fnlRows[15];
+  const gold3 = goldRows[2];
   __srvCtx.db.fixtures = __srvCtx.db.fixtures.filter((f) => !(f.season === season && (f.comp === "playoff" || f.comp === "playoff_rpl_fnl")));
   const sFx = __srvCtx.seasonFx();
   let latestDate = sFx.reduce((max, f) => f.date && f.date > max ? f.date : max, "2027-05-24");
   const leg1Date = __srvCtx.addDays(latestDate, 3);
   const leg2Date = __srvCtx.addDays(latestDate, 7);
+  const mkPairFixtures = (opts: {
+    tieId: string;
+    category: string;
+    labelPrefix: string;
+    higher: any;
+    higherComp: string;
+    higherPlace: number;
+    lower: any;
+    lowerComp: string;
+    lowerPlace: number;
+    leg1Time: string;
+    leg2Time: string;
+  }) => {
+    const meta = {
+      playoffTieId: opts.tieId,
+      playoffCategory: opts.category,
+      playoffTeamHigherId: opts.higher.id,
+      playoffTeamHigherName: opts.higher.name,
+      playoffTeamHigherComp: opts.higherComp,
+      playoffTeamHigherPlace: opts.higherPlace,
+      playoffTeamLowerId: opts.lower.id,
+      playoffTeamLowerName: opts.lower.name,
+      playoffTeamLowerComp: opts.lowerComp,
+      playoffTeamLowerPlace: opts.lowerPlace
+    };
+    return [
+      {
+        id: __srvCtx.uid(),
+        season,
+        comp: "playoff",
+        ...meta,
+        playoffLeg: 1,
+        round: 1,
+        label: `${opts.labelPrefix} (1-\u0439 \u043C\u0430\u0442\u0447)`,
+        date: leg1Date,
+        time: opts.leg1Time,
+        home: opts.lower.id,
+        away: opts.higher.id,
+        status: "scheduled",
+        hg: null,
+        ag: null,
+        pos: 0
+      },
+      {
+        id: __srvCtx.uid(),
+        season,
+        comp: "playoff",
+        ...meta,
+        playoffLeg: 2,
+        round: 2,
+        label: `${opts.labelPrefix} (\u041E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043C\u0430\u0442\u0447)`,
+        date: leg2Date,
+        time: opts.leg2Time,
+        home: opts.higher.id,
+        away: opts.lower.id,
+        status: "scheduled",
+        hg: null,
+        ag: null,
+        pos: 0
+      }
+    ];
+  };
   const newFixtures = [
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "rpl_fnl_1",
-      playoffLeg: 1,
-      round: 1,
-      label: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430 (1-\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg1Date,
-      time: "17:00",
-      home: fnl4.id,
-      away: rpl13.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    },
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "rpl_fnl_1",
-      playoffLeg: 2,
-      round: 2,
-      label: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430 (\u041E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg2Date,
-      time: "19:30",
-      home: rpl13.id,
-      away: fnl4.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    },
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "rpl_fnl_2",
-      playoffLeg: 1,
-      round: 1,
-      label: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430 (1-\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg1Date,
-      time: "19:15",
-      home: fnl3.id,
-      away: rpl14.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    },
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "rpl_fnl_2",
-      playoffLeg: 2,
-      round: 2,
-      label: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430 (\u041E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg2Date,
-      time: "17:00",
-      home: rpl14.id,
-      away: fnl3.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    },
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "fnl_gold_1",
-      playoffLeg: 1,
-      round: 1,
-      label: "\u0421\u0442\u044B\u043A: 1-\u044F \u043B\u0438\u0433\u0430 \u2014 2-\u044F \u043B\u0438\u0433\u0430 \u0410 (1-\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg1Date,
-      time: "14:30",
-      home: gold3.id,
-      away: fnl16.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    },
-    {
-      id: __srvCtx.uid(),
-      season,
-      comp: "playoff",
-      playoffTieId: "fnl_gold_1",
-      playoffLeg: 2,
-      round: 2,
-      label: "\u0421\u0442\u044B\u043A: 1-\u044F \u043B\u0438\u0433\u0430 \u2014 2-\u044F \u043B\u0438\u0433\u0430 \u0410 (\u041E\u0442\u0432\u0435\u0442\u043D\u044B\u0439 \u043C\u0430\u0442\u0447)",
-      date: leg2Date,
-      time: "15:00",
-      home: fnl16.id,
-      away: gold3.id,
-      status: "scheduled",
-      hg: null,
-      ag: null,
-      pos: 0
-    }
+    ...mkPairFixtures({
+      tieId: "rpl_fnl_1",
+      category: "rpl_fnl",
+      labelPrefix: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430",
+      higher: rpl13,
+      higherComp: "rpl",
+      higherPlace: 13,
+      lower: fnl4,
+      lowerComp: "fnl",
+      lowerPlace: 4,
+      leg1Time: "17:00",
+      leg2Time: "19:30"
+    }),
+    ...mkPairFixtures({
+      tieId: "rpl_fnl_2",
+      category: "rpl_fnl",
+      labelPrefix: "\u0421\u0442\u044B\u043A: \u0420\u041F\u041B \u2014 1-\u044F \u043B\u0438\u0433\u0430",
+      higher: rpl14,
+      higherComp: "rpl",
+      higherPlace: 14,
+      lower: fnl3,
+      lowerComp: "fnl",
+      lowerPlace: 3,
+      leg1Time: "19:15",
+      leg2Time: "17:00"
+    }),
+    ...mkPairFixtures({
+      tieId: "fnl_gold_1",
+      category: "fnl_gold",
+      labelPrefix: "\u0421\u0442\u044B\u043A: 1-\u044F \u043B\u0438\u0433\u0430 \u2014 2-\u044F \u043B\u0438\u0433\u0430 \u0410",
+      higher: fnl16,
+      higherComp: "fnl",
+      higherPlace: 16,
+      lower: gold3,
+      lowerComp: "2la_gold",
+      lowerPlace: 3,
+      leg1Time: "14:30",
+      leg2Time: "15:00"
+    })
   ];
   newFixtures.forEach((f) => {
     __srvCtx.assignReferee(f);
@@ -1157,7 +1230,7 @@ function performSeasonRotation(customNextSeason: any, customStartDate: any, forc
     );
   }
   const tieRplFnl1 = pl.ties.find((t) => t.id === "rpl_fnl_1");
-  if (tieRplFnl1) {
+  if (tieRplFnl1 && tieRplFnl1.teamHigher && tieRplFnl1.teamLower) {
     if (tieRplFnl1.winnerId === tieRplFnl1.teamLower.id) {
       fnlPromotedIds.push(tieRplFnl1.teamLower.id);
       rplRelegatedIds.push(tieRplFnl1.teamHigher.id);
@@ -1172,7 +1245,7 @@ function performSeasonRotation(customNextSeason: any, customStartDate: any, forc
     });
   }
   const tieRplFnl2 = pl.ties.find((t) => t.id === "rpl_fnl_2");
-  if (tieRplFnl2) {
+  if (tieRplFnl2 && tieRplFnl2.teamHigher && tieRplFnl2.teamLower) {
     if (tieRplFnl2.winnerId === tieRplFnl2.teamLower.id) {
       fnlPromotedIds.push(tieRplFnl2.teamLower.id);
       rplRelegatedIds.push(tieRplFnl2.teamHigher.id);
@@ -1205,7 +1278,7 @@ function performSeasonRotation(customNextSeason: any, customStartDate: any, forc
     );
   }
   const tieFnlGold = pl.ties.find((t) => t.id === "fnl_gold_1");
-  if (tieFnlGold) {
+  if (tieFnlGold && tieFnlGold.teamHigher && tieFnlGold.teamLower) {
     if (tieFnlGold.winnerId === tieFnlGold.teamLower.id) {
       goldPromotedIds.push(tieFnlGold.teamLower.id);
       fnlRelegatedIds.push(tieFnlGold.teamHigher.id);
@@ -2029,6 +2102,192 @@ __srvCtx.app.post("/api/admin/playoffs/generate", __srvCtx.admin, async (req, re
     __srvCtx.fail(res, e.message);
   }
 });
+function simulatePlayoffFixtureRealistic(f: any, r: () => number) {
+  const tierScore = (tid: string): number => {
+    const comp = String(__srvCtx.team(tid)?.comp || "").toLowerCase();
+    if (comp === "rpl") return 1.0;
+    if (comp === "fnl") return 0.72;
+    if (comp === "2la_gold") return 0.48;
+    if (comp === "2la_silver") return 0.34;
+    return 0.55;
+  };
+  const rawPowH = Number(__srvCtx.getTeamPowerScore ? __srvCtx.getTeamPowerScore(f.home) : 0) || (tierScore(f.home) * 100);
+  const rawPowA = Number(__srvCtx.getTeamPowerScore ? __srvCtx.getTeamPowerScore(f.away) : 0) || (tierScore(f.away) * 100);
+  const tierDiff = tierScore(f.home) - tierScore(f.away);
+  const powDiff = __srvCtx.clamp((rawPowH - rawPowA) / 45, -0.85, 0.85);
+  const homeEdge = 0.22;
+  const edge = __srvCtx.clamp(powDiff * 0.55 + tierDiff * 0.9 + homeEdge, -1.1, 1.1);
+  const tempo = 0.78 + r() * 0.47; // realistic match-to-match variation (0:0 up to high-scoring games)
+  const baseLamH = __srvCtx.clamp((1.22 + edge * 0.52) * tempo, 0.35, 3.2);
+  const baseLamA = __srvCtx.clamp((1.05 - edge * 0.46) * tempo, 0.28, 2.8);
+
+  let hg = __srvCtx.poisson(baseLamH, r);
+  let ag = __srvCtx.poisson(baseLamA, r);
+  let playedExtraTime = false;
+
+  if (Number(f.playoffLeg) === 2) {
+    const leg1 = (__srvCtx.db.fixtures || []).find(
+      (x: any) => x.season === f.season && x.playoffTieId === f.playoffTieId && Number(x.playoffLeg) === 1
+    );
+    if (leg1 && (leg1.status === "done" || leg1.hg !== null)) {
+      const samePair = (leg1.home === f.home && leg1.away === f.away) || (leg1.home === f.away && leg1.away === f.home);
+      if (samePair) {
+        const aggH = (leg1.home === f.home ? Number(leg1.hg || 0) : Number(leg1.ag || 0)) + hg;
+        const aggA = (leg1.home === f.home ? Number(leg1.ag || 0) : Number(leg1.hg || 0)) + ag;
+        if (aggH === aggA) {
+          playedExtraTime = true;
+          hg += __srvCtx.poisson(baseLamH * 0.33, r);
+          ag += __srvCtx.poisson(baseLamA * 0.33, r);
+        }
+      }
+    }
+  } else if (!f.playoffLeg || (Number(f.playoffLeg) === 1 && String(f.playoffTieId || "").startsWith("media"))) {
+    if (hg === ag) {
+      playedExtraTime = true;
+      hg += __srvCtx.poisson(baseLamH * 0.33, r);
+      ag += __srvCtx.poisson(baseLamA * 0.33, r);
+    }
+  }
+
+  f.hg = hg;
+  f.ag = ag;
+  f.final = [hg, ag];
+  f.playedExtraTime = playedExtraTime;
+  f.status = "done";
+  f.pen = null;
+
+  const minutes = playedExtraTime ? 120 : 90;
+  const pickLineup = (tid: string, side: "home" | "away") => {
+    const lu = __srvCtx.getLineup ? __srvCtx.getLineup(f, tid, side) : null;
+    const starters = Array.isArray(lu?.starters) && lu.starters.length
+      ? lu.starters.map((pid: string) => __srvCtx.player(pid)).filter(Boolean)
+      : __srvCtx.squadOf(tid).slice(0, 11);
+    return starters;
+  };
+  const hXI = pickLineup(f.home, "home");
+  const aXI = pickLineup(f.away, "away");
+  const isGk = (p: any) => String(p?.pos || "").toUpperCase() === "\u0412\u0420" || String(p?.pos || "").toUpperCase() === "GK";
+  const attackWeight = (p: any) => {
+    const pos = String(p?.pos || "").toUpperCase();
+    if (isGk(p)) return 0;
+    if (["\u0426\u0424", "\u041D\u0410\u041F", "\u041B\u0412", "\u041F\u0412", "\u041B\u0424", "\u041F\u0424", "ST", "CF", "FW", "LW", "RW"].includes(pos)) return 4.2;
+    if (["\u0410\u041F\u0417", "\u041B\u041F", "\u041F\u041F", "\u0426\u041F", "\u041F\u0417", "CAM", "CM", "LM", "RM", "MF"].includes(pos)) return 2.2;
+    if (["\u041E\u041F", "CDM"].includes(pos)) return 1.0;
+    return 0.65;
+  };
+  const pickWeighted = (list: any[], weightFn: (p: any) => number, excludeId?: string) => {
+    const cands = list.filter((p) => p && p.id !== excludeId && weightFn(p) > 0);
+    if (!cands.length) return list.find((p) => p && !isGk(p) && p.id !== excludeId) || list[0] || null;
+    const total = cands.reduce((s, p) => s + weightFn(p), 0);
+    let pick = r() * total;
+    for (const p of cands) {
+      pick -= weightFn(p);
+      if (pick <= 0) return p;
+    }
+    return cands[cands.length - 1];
+  };
+
+  const possH = __srvCtx.clamp(Math.round(50 + edge * 8 + (r() - 0.5) * 12), 34, 66);
+  const possA = 100 - possH;
+  const shH = Math.max(hg + 2, Math.round((playedExtraTime ? 13 : 10) + baseLamH * 3.1 + (r() - 0.5) * 5));
+  const shA = Math.max(ag + 2, Math.round((playedExtraTime ? 12 : 9) + baseLamA * 3.1 + (r() - 0.5) * 5));
+  const sotH = Math.max(hg, Math.min(shH, Math.round(hg + shH * (0.24 + r() * 0.16))));
+  const sotA = Math.max(ag, Math.min(shA, Math.round(ag + shA * (0.24 + r() * 0.16))));
+  const xgH = Math.round((Math.max(0.18, hg * 0.58 + (shH - hg) * 0.065) * 100)) / 100;
+  const xgA = Math.round((Math.max(0.15, ag * 0.58 + (shA - ag) * 0.065) * 100)) / 100;
+  const ycH = __srvCtx.poisson(playedExtraTime ? 2.4 : 1.9, r);
+  const ycA = __srvCtx.poisson(playedExtraTime ? 2.6 : 2.1, r);
+  const rcH = r() < 0.06 ? 1 : 0;
+  const rcA = r() < 0.06 ? 1 : 0;
+
+  const playersMap: Record<string, any> = {};
+  const initSide = (xi: any[], tid: string, side: "home" | "away") => {
+    for (const p of xi) {
+      if (!p?.id) continue;
+      playersMap[p.id] = {
+        id: p.id, n: p.name, t: tid, side, min: minutes,
+        g: 0, a: 0, og: 0, yc: 0, rc: 0, tk: 0, sv: 0, sh: 0, xg: 0, ff: 0, fa: 0, cs: 0
+      };
+    }
+  };
+  initSide(hXI, f.home, "home");
+  initSide(aXI, f.away, "away");
+
+  const assignEventsForSide = (xi: any[], goals: number, ycs: number, rcs: number, oppSot: number, oppGoals: number) => {
+    for (let i = 0; i < goals; i++) {
+      const sc = pickWeighted(xi, attackWeight);
+      if (sc && playersMap[sc.id]) {
+        playersMap[sc.id].g++;
+        playersMap[sc.id].sh++;
+        playersMap[sc.id].xg = Math.round((playersMap[sc.id].xg + 0.38) * 100) / 100;
+        if (r() < 0.72) {
+          const as = pickWeighted(xi, (p) => isGk(p) ? 0.1 : (attackWeight(p) * 0.7 + 0.8), sc.id);
+          if (as && playersMap[as.id]) playersMap[as.id].a++;
+        }
+      }
+    }
+    for (let i = 0; i < ycs; i++) {
+      const yp = pickWeighted(xi, (p) => isGk(p) ? 0.2 : 1.0);
+      if (yp && playersMap[yp.id]) playersMap[yp.id].yc++;
+    }
+    for (let i = 0; i < rcs; i++) {
+      const rp = pickWeighted(xi, (p) => isGk(p) ? 0.1 : 1.0);
+      if (rp && playersMap[rp.id]) playersMap[rp.id].rc++;
+    }
+    const gk = xi.find((p) => isGk(p)) || xi[0];
+    if (gk && playersMap[gk.id]) {
+      playersMap[gk.id].sv = Math.max(0, oppSot - oppGoals);
+      if (oppGoals === 0) playersMap[gk.id].cs = 1;
+    }
+  };
+  assignEventsForSide(hXI, hg, ycH, rcH, sotA, ag);
+  assignEventsForSide(aXI, ag, ycA, rcA, sotH, hg);
+
+  const gkH = hXI.find((p) => isGk(p));
+  const gkA = aXI.find((p) => isGk(p));
+  f.st = {
+    teams: {
+      home: {
+        g: hg, sh: shH, sot: sotH, xg: xgH,
+        fo: 9 + Math.floor(r() * 9), co: 2 + Math.floor(r() * 6),
+        yc: ycH, rc: rcH, staffYc: 0, staffRc: 0,
+        tk: 10 + Math.floor(r() * 10), sv: gkH && playersMap[gkH.id] ? playersMap[gkH.id].sv : Math.max(0, sotA - ag),
+        off: Math.floor(r() * 4), penF: 0, penA: 0, refF: 0, refA: 0, sub: playedExtraTime ? 5 : 4
+      },
+      away: {
+        g: ag, sh: shA, sot: sotA, xg: xgA,
+        fo: 9 + Math.floor(r() * 9), co: 2 + Math.floor(r() * 6),
+        yc: ycA, rc: rcA, staffYc: 0, staffRc: 0,
+        tk: 10 + Math.floor(r() * 10), sv: gkA && playersMap[gkA.id] ? playersMap[gkA.id].sv : Math.max(0, sotH - hg),
+        off: Math.floor(r() * 4), penF: 0, penA: 0, refF: 0, refA: 0, sub: playedExtraTime ? 5 : 4
+      }
+    },
+    poss: [possH, possA],
+    players: playersMap
+  };
+
+  __srvCtx.checkPlayoffShootout(f);
+
+  const winSide = hg > ag ? "home" : ag > hg ? "away" : (f.pen?.winner === "away" ? "away" : "home");
+  const scoredRows = Object.values(playersMap).map((ps: any) => {
+    const score =
+      (ps.g || 0) * 3.1 +
+      (ps.a || 0) * 1.9 +
+      (ps.cs || 0) * 1.4 +
+      (ps.sv || 0) * 0.35 +
+      (ps.side === winSide ? 0.9 : 0) -
+      (ps.yc || 0) * 0.35 -
+      (ps.rc || 0) * 2.5 +
+      r() * 0.6;
+    return { ps, score };
+  }).sort((a, b) => b.score - a.score);
+  const best = scoredRows[0]?.ps || null;
+  if (best) {
+    const estRating = Math.round(__srvCtx.clamp(7.0 + (best.g || 0) * 0.55 + (best.a || 0) * 0.3 + (best.cs || 0) * 0.3 + (best.sv || 0) * 0.08 + (r() * 0.35), 6.8, 9.4) * 10) / 10;
+    f.motm = { pid: best.id, name: best.n, rating: estRating };
+  }
+}
+
 __srvCtx.app.post("/api/admin/playoffs/run-all", __srvCtx.admin, async (req, res) => {
   try {
     const scheduled = __srvCtx.seasonFx().filter((f) => (f.comp === "playoff" || f.comp === "playoff_rpl_fnl") && f.status !== "done");
@@ -2042,22 +2301,12 @@ __srvCtx.app.post("/api/admin/playoffs/run-all", __srvCtx.admin, async (req, res
       const idx = __srvCtx.queue.findIndex((j) => j.id === f.id);
       if (idx >= 0) __srvCtx.queue.splice(idx, 1);
     }
-    scheduled.sort((a, b) => (a.playoffLeg || 1) - (b.playoffLeg || 1) || String(a.date || "").localeCompare(String(b.date || "")));
+    scheduled.sort((a, b) => (Number(a.playoffLeg) || 1) - (Number(b.playoffLeg) || 1) || String(a.date || "").localeCompare(String(b.date || "")));
     for (const f of scheduled) {
       const r = __srvCtx.rng(f.id + Date.now());
-      f.hg = __srvCtx.poisson(1.45, r);
-      f.ag = __srvCtx.poisson(1.1, r);
-      f.status = "done";
-      f.st = null;
+      simulatePlayoffFixtureRealistic(f, r);
       f.note = f.note || "";
-      __srvCtx.checkPlayoffShootout(f);
       __srvCtx.settlePredictionsForFixture(__srvCtx.getAdsCtx(), f);
-      const hSq = __srvCtx.squadOf(f.home), aSq = __srvCtx.squadOf(f.away);
-      const winSq = f.hg >= f.ag ? hSq : aSq;
-      const pMotm = winSq[0] || hSq[0];
-      if (pMotm) {
-        f.motm = { pid: pMotm.id, name: pMotm.name, rating: null };
-      }
     }
     __srvCtx.invalidateAgg();
     __srvCtx.save(["fixtures", "cupState2026", "tournaments", "predictions", "settings"]);

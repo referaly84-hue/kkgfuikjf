@@ -1641,7 +1641,7 @@ function renderSectionLeagues(checks: Record<string, boolean>, e: (s: any) => st
             <img src="/logos/leagues/fnl.svg" alt="Первая лига" data-hide-on-error />
             <div>
               <h3>Первая лига / ФНЛ</h3>
-              <p><b>1–2:</b> Прямой выход в РПЛ · <b>3–4:</b> Стыки за РПЛ · <b>16–18:</b> Вылет во Вторую лигу «А».</p>
+              <p><b>1–2:</b> Прямой выход в РПЛ · <b>3–4:</b> Стыки за РПЛ · <b>16:</b> Стык с «Золотом» · <b>17–18:</b> Вылет во Вторую лигу «А».</p>
             </div>
           </div>
 

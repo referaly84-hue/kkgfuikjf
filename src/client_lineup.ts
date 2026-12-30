@@ -364,7 +364,7 @@ function resolveClientTieBreakerRule(f: any) {
     const epm = clampN(Math.round(epmRaw || 15), 3, 30);
     const etTotal = ep * epm;
     const kicks = clampN(Math.round(kicksRaw || 5), 1, 10);
-    const hasExtraTime = mode === 'extra_then_penalties' || mode === 'extra_only';
+    const hasExtraTime = mode === 'extra_then_penalties' || mode === 'extra_only' || mode === 'playoff';
     const hasShootout = mode === 'extra_then_penalties' || mode === 'penalties' || mode === 'always_penalties';
     const alwaysShootout = mode === 'always_penalties';
     const etFmtLabel = ep === 1 ? `1×${epm} мин` : `2×${epm} (${etTotal} мин)`;
@@ -384,9 +384,12 @@ function resolveClientTieBreakerRule(f: any) {
     } else if (mode === 'always_penalties') {
       label = `После матча — серия пенальти при любом счёте${kicksNote}`;
       shortLabel = `Пенальти всегда${kicksNote}`;
+    } else if (mode === 'playoff_leg1') {
+      label = '1-й матч стыков (без доп. времени и пенальти; правило выездного гола не действует)';
+      shortLabel = '1-й матч стыков';
     } else if (mode === 'playoff') {
-      label = 'Плей-офф (пенальти по регламенту)';
-      shortLabel = 'Регламент плей-офф';
+      label = `Стыковой матч: при равенстве по сумме двух встреч — доп. время ${etFmtLabel}, затем пенальти${kicksNote}`;
+      shortLabel = `Стык: доп. ${etFmtLabel} + пен.`;
     }
     return {
       mode,
@@ -412,8 +415,18 @@ function resolveClientTieBreakerRule(f: any) {
   const comp = String(f?.comp || '').trim().toLowerCase();
   const isFriendlyLike = comp === 'friendly_match' || comp === 'friendly' || comp === 'intra_squad' || !!f?.intraSquad || !!f?.friendlyId || (!comp && f && ('conditions' in f || 'tieBreakerMode' in f || 'friendlyTieBreaker' in f));
   if (!isFriendlyLike) {
+    if (comp === 'cup' && f?.cupPath === 'rpl_playoff') {
+      const legNum = Number(f?.leg || f?.playoffLeg || 0);
+      if (legNum === 1) return buildRule('none', 2, 15, false, 5, false);
+      if (legNum === 2) return buildRule('playoff', 2, 15, false, 5, false);
+    }
     if (comp === 'cup' || comp === 'supercup') return buildRule('penalties', 2, 15, false, 5, false);
-    if (comp === 'playoff' || comp === 'playoff_rpl_fnl') return buildRule('playoff', 2, 15, false, 5, false);
+    if (comp === 'playoff' || comp === 'playoff_rpl_fnl') {
+      const legNum = Number(f?.playoffLeg || f?.leg || 0);
+      const isMedia = String(f?.playoffTieId || '').startsWith('media');
+      if (legNum === 1 && !isMedia) return buildRule('playoff_leg1', 2, 15, false, 5, false);
+      return buildRule('playoff', 2, 15, false, 5, false);
+    }
     return buildRule('none', 2, 15, false, 5, false);
   }
   const rawText = String(f?.friendlyConditions || f?.conditions || f?.note || '').toLowerCase().replace(/ё/g, 'е');
