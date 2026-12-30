@@ -320,8 +320,8 @@ function recordAiKeyAttempt(key: string, model: string, info: { ok: boolean; ms:
 
 async function callProv(p: any, sys: string, user: string, o: any = {}) {
   const defaultTimeoutMs = p.n === "gemini"
-    ? (o.max >= 16e3 ? 6e4 : o.max >= 4e3 ? 45e3 : 25e3)
-    : (o.max >= 16e3 ? 6e4 : o.max >= 4e3 ? 4e4 : 25e3);
+    ? (o.max >= 16e3 ? 45e3 : o.max >= 4e3 ? 35e3 : 20e3)
+    : (o.max >= 16e3 ? 50e3 : o.max >= 4e3 ? 35e3 : 20e3);
   const timeoutMs = o.timeoutMs || defaultTimeoutMs;
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -427,6 +427,7 @@ async function callProv(p: any, sys: string, user: string, o: any = {}) {
             const d2 = __srvCtx.parseGeminiErrorDetails(err2);
             if (d2.status || d2.networkError) {
               throw Object.assign(new Error(d2.msg), {
+                ...(d2.isAbort ? { name: "AbortError" } : {}),
                 status: d2.status,
                 daily: d2.daily,
                 authInvalid: d2.authInvalid,
@@ -440,6 +441,7 @@ async function callProv(p: any, sys: string, user: string, o: any = {}) {
         }
         if (d.status || d.networkError) {
           throw Object.assign(new Error(d.msg), {
+            ...(d.isAbort ? { name: "AbortError" } : {}),
             status: d.status,
             daily: d.daily,
             authInvalid: d.authInvalid,
@@ -639,11 +641,10 @@ var coolKey = (p: any, e: any, modelOverride?: string) => {
           ? 4 * 60 * 6e4
           : e.status === 429
             ? rateLimitMs
-            : e.status >= 500 || e.name === "AbortError" || e.networkError
+            : e.status === 408 || e.status >= 500 || e.name === "AbortError" || e.networkError
               ? transientMs
               : 30e3;
-  const ck = isAuth ? coolKeyId(p.key, "__AUTH__") : coolKeyId(p.key, model);
-  keyCooldown.set(ck, {
+  const cdEntry = {
     until: now + ms,
     status: e.status || 0,
     daily: !!e.daily,
@@ -654,7 +655,28 @@ var coolKey = (p: any, e: any, modelOverride?: string) => {
     model,
     streak,
     reason: String(e.message || "").slice(0, 220)
-  });
+  };
+  const ck = isAuth ? coolKeyId(p.key, "__AUTH__") : coolKeyId(p.key, model);
+  keyCooldown.set(ck, cdEntry);
+  // Google shares Free Tier daily quotas between aliased Flash models (e.g. gemini-3.5-flash reports model: gemini-3.6-flash).
+  if (!isAuth && e.daily && p?.n === "gemini") {
+    const reportedModels = new Set<string>();
+    const mm = String(e.message || "").match(/\bmodel:\s*(gemini-[a-z0-9.-]+)/i);
+    if (mm && mm[1]) reportedModels.add(mm[1].toLowerCase());
+    if (model === "gemini-3.6-flash" || reportedModels.has("gemini-3.6-flash")) {
+      reportedModels.add("gemini-3.5-flash");
+      reportedModels.add("gemini-3.6-flash");
+    }
+    if (model === "gemini-3.5-flash" || reportedModels.has("gemini-3.5-flash")) {
+      reportedModels.add("gemini-3.6-flash");
+      reportedModels.add("gemini-3.5-flash");
+    }
+    for (const aliasModel of reportedModels) {
+      if (aliasModel && aliasModel !== model) {
+        keyCooldown.set(coolKeyId(p.key, aliasModel), { ...cdEntry, model: aliasModel });
+      }
+    }
+  }
   if (isAuth && p?.n === "gemini" && p?.key && __srvCtx.db?.settings) {
     const kid = getKeyId(p.key);
     const prevIds = Array.isArray(__srvCtx.db.settings.lastAuthFailedKeyIds) ? __srvCtx.db.settings.lastAuthFailedKeyIds : [];

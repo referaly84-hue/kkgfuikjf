@@ -1,0 +1,348 @@
+30.12.2026, 21:59:52
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (311 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Спартак [РПЛ] — Динамо Махачкала [РПЛ] | РПЛ, 25-й тур | 2027-04-25 19:00 | Стадион: Лукойл Арена, Москва (вмест. 45 496) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Дуэль претендентов (3-е v…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:374821711925'.
+30.12.2026, 21:57:59
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (60005 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Факел [РПЛ] — Акрон [РПЛ] | РПЛ, 28-й тур | 2027-05-16 14:00 | Стадион: Факел Арена, Воронеж (вмест. 10 052) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм …
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:57:09
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (426 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Крылья Советов [РПЛ] — Динамо Москва [РПЛ] | РПЛ, 27-й тур | 2027-05-09 16:30 | Стадион: Солидарность Арена, Самара (вмест. 41 970) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МА…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h2m50.138729879s.
+30.12.2026, 21:57:09
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60003 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Крылья Советов [РПЛ] — Динамо Москва [РПЛ] | РПЛ, 27-й тур | 2027-05-09 16:30 | Стадион: Солидарность Арена, Самара (вмест. 41 970) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МА…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:56:58
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (382 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Факел [РПЛ] — Акрон [РПЛ] | РПЛ, 28-й тур | 2027-05-16 14:00 | Стадион: Факел Арена, Воронеж (вмест. 10 052) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм …
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h3m1.354144999s.
+30.12.2026, 21:56:57
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (578 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Факел [РПЛ] — Акрон [РПЛ] | РПЛ, 28-й тур | 2027-05-16 14:00 | Стадион: Факел Арена, Воронеж (вмест. 10 052) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм …
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h3m2.492324956s.
+30.12.2026, 21:56:56
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60003 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Факел [РПЛ] — Акрон [РПЛ] | РПЛ, 28-й тур | 2027-05-16 14:00 | Стадион: Факел Арена, Воронеж (вмест. 10 052) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм …
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:55:59
+ai_club_tactics
+gemini: gemini-3.5-flash-lite
+✅ Успешно (2450 мс)
+👁 Показать полный текст
+Текст запроса (начало): СТОРОНА "away" — Клуб «Динамо Москва» (В гостях против «Крылья Советов») Турнир: РПЛ · 27-й тур · Таблица: 6-е место (42 очк., 25 игр, 11В 9Н 5П, мячи 30-16, разница +14, форма: ПВ…
+30.12.2026, 21:54:20
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (270 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:374821711925'.
+30.12.2026, 21:54:20
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (326 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h5m39.527449884s.
+30.12.2026, 21:54:20
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60004 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:54:19
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60695 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:53:19
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (639 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h6m40.349393712s.
+30.12.2026, 21:51:18
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (360 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h8m41.090581758s.
+30.12.2026, 21:51:17
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (234 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:572517967675'.
+30.12.2026, 21:51:16
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (365 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:462470886896'.
+30.12.2026, 21:51:15
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (226 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:665727958412'.
+30.12.2026, 21:51:14
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (354 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:982982380345'.
+30.12.2026, 21:49:12
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (225 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:682735310468'.
+30.12.2026, 21:49:12
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60004 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:49:11
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (195 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:971111579008'.
+30.12.2026, 21:49:11
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (2525 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+30.12.2026, 21:49:08
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60005 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:46:03
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (434 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h13m56.853674716s.
+30.12.2026, 21:46:02
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (467 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:300630396494'.
+30.12.2026, 21:46:02
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (250 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h13m58.040421036s.
+30.12.2026, 21:46:01
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (384 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h13m58.588843632s.
+30.12.2026, 21:46:00
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (1074 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Балтика [РПЛ] — Ахмат [РПЛ] | РПЛ, 26-й тур | 2027-05-01 13:00 | Стадион: Ростех Арена, Калининград (вмест. 35 016) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h14m0.324047841s.
+30.12.2026, 21:45:41
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (333 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Спартак [РПЛ] — Динамо Махачкала [РПЛ] | РПЛ, 25-й тур | 2027-04-25 19:00 | Стадион: Лукойл Арена, Москва (вмест. 45 496) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Дуэль претендентов (3-е v…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:576681561932'.
+30.12.2026, 21:45:41
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (310 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:576681561932'.
+30.12.2026, 21:45:41
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (787 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Спартак [РПЛ] — Динамо Махачкала [РПЛ] | РПЛ, 25-й тур | 2027-04-25 19:00 | Стадион: Лукойл Арена, Москва (вмест. 45 496) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Дуэль претендентов (3-е v…
+Ошибка выполнения: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+30.12.2026, 21:45:40
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (424 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h14m19.621983996s.
+30.12.2026, 21:45:39
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (886 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Спартак [РПЛ] — Динамо Махачкала [РПЛ] | РПЛ, 25-й тур | 2027-04-25 19:00 | Стадион: Лукойл Арена, Москва (вмест. 45 496) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Дуэль претендентов (3-е v…
+Ошибка выполнения: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h14m20.586426688s.
+30.12.2026, 21:45:39
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (303 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Краснодар [РПЛ] — Акрон [РПЛ] | РПЛ, 25-й тур | 2027-04-23 19:00 | Стадион: Парк Краснодар (вмест. 35 179) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2 (2-й тайм до…
+Ошибка выполнения: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:374821711925'.
+30.12.2026, 21:44:00
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (9702 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Динамо Махачкала [РПЛ] — ЦСКА [РПЛ] | РПЛ, 26-й тур | 2027-05-01 20:00 | Стадион: Анжи-Арена, Махачкала (вмест. 26 500) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:982982380345'.
+30.12.2026, 21:43:50
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (255 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:982982380345'.
+30.12.2026, 21:43:49
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (235 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Динамо Махачкала [РПЛ] — ЦСКА [РПЛ] | РПЛ, 26-й тур | 2027-05-01 20:00 | Стадион: Анжи-Арена, Махачкала (вмест. 26 500) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:168379987111'.
+30.12.2026, 21:43:49
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (244 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:168379987111'.
+30.12.2026, 21:43:49
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60004 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Динамо Махачкала [РПЛ] — ЦСКА [РПЛ] | РПЛ, 26-й тур | 2027-05-01 20:00 | Стадион: Анжи-Арена, Махачкала (вмест. 26 500) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:43:49
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60004 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Локомотив [РПЛ] — Спартак [РПЛ] | РПЛ, 26-й тур | 2027-05-01 17:30 | Стадион: РЖД Арена, Москва (вмест. 27 320) | ⭐ ГЛАВНЫЙ МАТЧ ТУРА (Московское дерби) ═══ ═══ ⭐ СТАТУС …
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:42:24
+ai_club_tactics
+mistral: ministral-14b-latest
+✅ Успешно (20898 мс)
+👁 Показать полный текст
+Текст запроса (начало): СТОРОНА "home" — Клуб «Динамо Москва» (Дома против «Оренбург») Турнир: РПЛ · 26-й тур · Таблица: 6-е место (42 очк., 25 игр, 11В 9Н 5П, мячи 30-16, разница +14, форма: ПВННН, зона:…
+30.12.2026, 21:41:18
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (60004 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Динамо Махачкала [РПЛ] — ЦСКА [РПЛ] | РПЛ, 26-й тур | 2027-05-01 20:00 | Стадион: Анжи-Арена, Махачкала (вмест. 26 500) ═══ ОТРЕЗОК ИГРЫ: минуты 46–90 ЧАСТЬ МАТЧА: 2 ИЗ 2…
+Ошибка выполнения: Превышен таймаут ожидания ответа от Gemini API
+30.12.2026, 21:41:01
+ai_club_tactics
+openrouter: openrouter/free
+❌ Ошибка (239 мс)
+👁 Показать полный текст
+Текст запроса (начало): СТОРОНА "home" — Клуб «Динамо Москва» (Дома против «Оренбург») Турнир: РПЛ · 26-й тур · Таблица: 6-е место (42 очк., 25 игр, 11В 9Н 5П, мячи 30-16, разница +14, форма: ПВННН, зона:…
+Ошибка выполнения: HTTP 401: Недействительный API-ключ или истёк токен. Проверьте ключ в Settings > Secrets или в настройках администратора.
+30.12.2026, 21:41:01
+ai_club_tactics
+mistral: ministral-14b-latest
+❌ Ошибка (136 мс)
+👁 Показать полный текст
+Текст запроса (начало): СТОРОНА "home" — Клуб «Динамо Москва» (Дома против «Оренбург») Турнир: РПЛ · 26-й тур · Таблица: 6-е место (42 очк., 25 игр, 11В 9Н 5П, мячи 30-16, разница +14, форма: ПВННН, зона:…
+Ошибка выполнения: HTTP 402: Необходима подписка или пополнение баланса для этого API-ключа (You need a subscription to access this API.).
+30.12.2026, 21:41:01
+ai_club_tactics
+mistral: ministral-14b-latest
+❌ Ошибка (25450 мс)
+👁 Показать полный текст
+Текст запроса (начало): СТОРОНА "home" — Клуб «Динамо Москва» (Дома против «Оренбург») Турнир: РПЛ · 26-й тур · Таблица: 6-е место (42 очк., 25 игр, 11В 9Н 5П, мячи 30-16, разница +14, форма: ПВННН, зона:…
+Ошибка выполнения: This operation was aborted
+30.12.2026, 21:40:35
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (236 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Рубин [РПЛ] — Крылья Советов [РПЛ] | РПЛ, 26-й тур | 2027-05-02 14:00 | Стадион: Ак Барс Арена, Казань (вмест. 45 379) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МАТЧА: 1 ИЗ 2 (…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:462470886896'.
+30.12.2026, 21:40:34
+match
+gemini: gemini-3.5-flash
+❌ Ошибка (231 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Рубин [РПЛ] — Крылья Советов [РПЛ] | РПЛ, 26-й тур | 2027-05-02 14:00 | Стадион: Ак Барс Арена, Казань (вмест. 45 379) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МАТЧА: 1 ИЗ 2 (…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:665727958412'.
+30.12.2026, 21:40:33
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (221 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Рубин [РПЛ] — Крылья Советов [РПЛ] | РПЛ, 26-й тур | 2027-05-02 14:00 | Стадион: Ак Барс Арена, Казань (вмест. 45 379) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МАТЧА: 1 ИЗ 2 (…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:982982380345'.
+30.12.2026, 21:40:32
+match
+gemini: gemini-3.6-flash
+❌ Ошибка (270 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Рубин [РПЛ] — Крылья Советов [РПЛ] | РПЛ, 26-й тур | 2027-05-02 14:00 | Стадион: Ак Барс Арена, Казань (вмест. 45 379) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МАТЧА: 1 ИЗ 2 (…
+Ошибка выполнения: Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:168379987111'.
+30.12.2026, 21:40:32
+match
+gemini: gemini-4-hydrogen
+❌ Ошибка (13666 мс)
+👁 Показать полный текст
+Текст запроса (начало): ═══ МАТЧ: Рубин [РПЛ] — Крылья Советов [РПЛ] | РПЛ, 26-й тур | 2027-05-02 14:00 | Стадион: Ак Барс Арена, Казань (вмест. 45 379) ═══ ОТРЕЗОК ИГРЫ: минуты 1–45 ЧАСТЬ МАТЧА: 1 ИЗ 2 (…
+Ошибка выполнения: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.

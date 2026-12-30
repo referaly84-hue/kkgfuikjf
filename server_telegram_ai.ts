@@ -233,7 +233,7 @@ function parseGeminiErrorDetails(err: any) {
   } else if (status === 403) {
     msg = `Доступ к Gemini API запрещён (403 PERMISSION_DENIED): ${cleanInner || "проверьте ключ GEMINI_API_KEY в Settings > Secrets"}.`;
   }
-  return { msg, rawMsg: baseMsg, status, retryAfterMs, daily, authInvalid, leaked, networkError };
+  return { msg, rawMsg: baseMsg, status, retryAfterMs, daily, authInvalid, leaked, networkError, isAbort };
 }
 function recordAiHistory(entry: any) {
   if (!__srvCtx.db.aiHistory || !Array.isArray(__srvCtx.db.aiHistory)) __srvCtx.db.aiHistory = [];
@@ -342,6 +342,8 @@ function getEffectiveGeminiModel(now = Date.now()): string {
   }
   return primary;
 }
+const geminiKeyInFlight = new Map<string, number>();
+
 async function llm(sys: any, user: any, { json = true, schema = null as any, task = "", temp = 0.9, max = 16e3, grounded = false, thinking = undefined as any } = {}) {
   const cx = __srvCtx.aiCtx.getStore();
   if (!cx?.ai) throw Object.assign(new Error("\u0418\u0418 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0442\u043E\u043B\u044C\u043A\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0443"), { noLLM: true });
@@ -425,6 +427,8 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     const t0 = Date.now();
     let rawText = "";
     const callOpts: any = { json, schema, temp, max, grounded: useGrounded, thinking };
+    const inFlightKey = p.n === "gemini" ? String(p.key || "") : "";
+    if (inFlightKey) geminiKeyInFlight.set(inFlightKey, (geminiKeyInFlight.get(inFlightKey) || 0) + 1);
     try {
       const text = await __srvCtx.callProv(provRun, canonicalSys, canonicalUser, callOpts);
       rawText = String(text || "");
@@ -457,6 +461,12 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
       __srvCtx.llog({ task, p: provRun.id || provRun.n, model: provRun.model, ok: 0, ms: elapsed, err: String(e.message || e).slice(0, 160) });
       recordAiHistory({ task, provider: provRun.n, model: provRun.model, keyTail, user: canonicalUser, sys: canonicalSys, ok: 0, ms: elapsed, response: rawText, err: e.message || String(e) });
       return { ok: false as const, err: e };
+    } finally {
+      if (inFlightKey) {
+        const nextVal = Math.max(0, (geminiKeyInFlight.get(inFlightKey) || 1) - 1);
+        if (nextVal === 0) geminiKeyInFlight.delete(inFlightKey);
+        else geminiKeyInFlight.set(inFlightKey, nextVal);
+      }
     }
   };
 
@@ -500,12 +510,17 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     while (geminiErrorsInCall < maxGeminiErrors && !isGeminiCircuitOpen(Date.now()) && modelIdx < modelChain.length) {
       const modelCandidate = modelChain[modelIdx];
       let picked: any = null;
+      let pickedLoad = Infinity;
+      let pickedStep = 0;
       for (let step = 0; step < gProvs.length; step++) {
         const cand = gProvs[(keyCursor + step) % gProvs.length];
-        if (!__srvCtx.getCooldownEntry(cand.key, modelCandidate, Date.now())) {
+        if (__srvCtx.getCooldownEntry(cand.key, modelCandidate, Date.now())) continue;
+        const load = geminiKeyInFlight.get(String(cand.key || "")) || 0;
+        if (load < pickedLoad) {
           picked = cand;
-          keyCursor = (keyCursor + step + 1) % gProvs.length;
-          break;
+          pickedLoad = load;
+          pickedStep = step;
+          if (load === 0) break;
         }
       }
       if (!picked) {
@@ -513,6 +528,7 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
         sameModelErrs = 0;
         continue;
       }
+      keyCursor = (keyCursor + pickedStep + 1) % gProvs.length;
 
       hadAnyAttempt = true;
       const res1 = await runProviderAttempt(picked, modelCandidate, !!grounded);
@@ -537,7 +553,7 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
       geminiErrorsInCall++;
       sameModelErrs++;
       if (!errObj.badJson) recordGeminiFailure();
-      if (!errObj.truncated && (errObj.authInvalid || errObj.status === 401 || errObj.status === 403 || errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError)) {
+      if (!errObj.truncated && (errObj.authInvalid || errObj.status === 401 || errObj.status === 403 || errObj.status === 408 || errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError)) {
         __srvCtx.coolKey(picked, errObj, modelCandidate);
       }
       if (isTimeoutOrOverloadErr(errObj) || sameModelErrs >= (gProvs.length > 1 ? 2 : 1)) {
@@ -579,7 +595,7 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
 
       errorsOnModel++;
       recordMistralOutcome(targetModel, false);
-      if (errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError) {
+      if (errObj.status === 408 || errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError) {
         __srvCtx.coolKey(p, errObj, targetModel);
       }
       if (errorsOnModel >= maxFailures || (targetModel === (__srvCtx.HARDCODED.mistralModel || __srvCtx.DEFAULT_MISTRAL_PRIMARY_MODEL) && isMistralUsingFallback(Date.now())) || __srvCtx.mistralSkipUntil > Date.now()) {
@@ -590,7 +606,8 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     return null;
   };
 
-  const allowSecondaryProviders = !isFullMatchTask || gProvs.length === 0;
+  // Allow secondary providers (Mistral / OpenRouter) as failover even on full match tasks when Gemini is exhausted or timing out.
+  const allowSecondaryProviders = true;
   if (allowSecondaryProviders && mProvs.length && !(__srvCtx.mistralSkipUntil > Date.now())) {
     const mPrimary = __srvCtx.HARDCODED.mistralModel || __srvCtx.DEFAULT_MISTRAL_PRIMARY_MODEL;
     const mFallback = __srvCtx.HARDCODED.mistralFallbackModel || __srvCtx.DEFAULT_MISTRAL_FALLBACK_MODEL;
@@ -615,7 +632,7 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
 
       const errObj = res.err;
       trackErr(errObj);
-      if (errObj.authInvalid || errObj.billingInvalid || errObj.status === 401 || errObj.status === 402 || errObj.status === 403 || errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError) {
+      if (errObj.authInvalid || errObj.billingInvalid || errObj.status === 401 || errObj.status === 402 || errObj.status === 403 || errObj.status === 408 || errObj.status === 429 || errObj.status === 404 || errObj.status >= 500 || errObj.name === "AbortError" || errObj.networkError) {
         __srvCtx.coolKey(p, errObj, p.model);
       }
       await __srvCtx.sleep(errObj.badJson ? 80 : 120);
@@ -629,7 +646,7 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     const res = await runProviderAttempt(cf.p, cf.model, cf.grounded);
     if (res.ok) return res.text;
     trackErr(res.err);
-    if (res.err.authInvalid || res.err.billingInvalid || res.err.status === 401 || res.err.status === 402 || res.err.status === 403 || res.err.status === 429 || res.err.status === 404 || res.err.status >= 500 || res.err.name === "AbortError" || res.err.networkError) {
+    if (res.err.authInvalid || res.err.billingInvalid || res.err.status === 401 || res.err.status === 402 || res.err.status === 403 || res.err.status === 408 || res.err.status === 429 || res.err.status === 404 || res.err.status >= 500 || res.err.name === "AbortError" || res.err.networkError) {
       __srvCtx.coolKey(cf.p, res.err, cf.model);
     }
   }
