@@ -4,6 +4,7 @@ import { buildMatchBonusImpact } from "./server_match_bonuses.ts";
 import { buildStadiumMatchImpact } from "./server_stadium_activities.ts";
 import { buildTeamMatchPsychologyImpact } from "./server_club_drama.ts";
 import { buildCommentatorPromptBlock, buildDisciplinaryProfile, buildMatchFacts, buildRefereeControversyPlan, pubCommentatorBooth, resolveMatchCommentatorBooth } from "./src/broadcast_engine.ts";
+import crypto from "crypto";
 import type { ServerContext } from "./server_types.ts";
 
 function clampStaffNum(v: number, lo: number, hi: number) {
@@ -1233,6 +1234,163 @@ function cardLine(p: any, date: any, opts?: { slotInfo?: any; fatigueInfo?: any;
   return `${playerPosLabel(p)} ${p.name}${legTag}${slotTag}${a ? `, ${a} лет` : ""}${nat}${foot}${real} — стиль: ${styleTxt}.${weakTxt} Достижения: ${achTxt}. Статистика 2 сезонов: ${stats2yTxt}. Форма: ${formTxt}.${seas}${fatTag}${rolesTag}${bonusTag}${psyTag} Характер: ${charTxt}. Новости: ${newsTxt}.`;
 }
 
+function fullMatchRand(): number {
+  return crypto.randomBytes(4).readUInt32BE(0) / 4294967296;
+}
+
+function fullSamplePoisson(lambda: number, maxVal = 7): number {
+  const L = Math.exp(-Math.max(0.05, Math.min(5.0, lambda)));
+  let k = 0;
+  let p = 1;
+  do {
+    k++;
+    p *= Math.max(1e-9, fullMatchRand());
+  } while (p > L && k <= maxVal + 1);
+  return Math.max(0, Math.min(maxVal, k - 1));
+}
+
+function collectRecentLeagueScores(f: any, limit = 8) {
+  const allFx: any[] = Array.isArray(__srvCtx.db?.fixtures) ? __srvCtx.db.fixtures : [];
+  const toTs = (x: any): number => {
+    const raw = Number(x?.finishedAt || x?.startedAt || x?.at || 0);
+    if (Number.isFinite(raw) && raw > 0) return raw;
+    const d = Date.parse(`${x?.date || ""} ${x?.time || "00:00"}`);
+    return Number.isFinite(d) ? d : 0;
+  };
+  const extractScore = (x: any): [number, number] | null => {
+    if (Array.isArray(x?.final) && x.final.length >= 2) {
+      const h = Number(x.final[0]), a = Number(x.final[1]);
+      if (Number.isFinite(h) && Number.isFinite(a) && h >= 0 && a >= 0) return [Math.round(h), Math.round(a)];
+    }
+    const h = Number(x?.hg), a = Number(x?.ag);
+    if (Number.isFinite(h) && Number.isFinite(a) && h >= 0 && a >= 0) return [Math.round(h), Math.round(a)];
+    return null;
+  };
+  const baseDone = allFx
+    .filter((x) => x && x.id !== f?.id && x.status === "done" && !x.techWin && !x.auto && x.comp !== "friendly")
+    .map((x) => ({ x, sc: extractScore(x), ts: toTs(x) }))
+    .filter((it) => it.sc !== null)
+    .sort((a, b) => b.ts - a.ts);
+  const sameComp = f?.comp ? baseDone.filter((it) => String(it.x.comp || "") === String(f.comp || "")) : [];
+  const pool = sameComp.length >= 3 ? sameComp : baseDone;
+  const items = pool.slice(0, limit).map(({ x, sc }) => {
+    const [h, a] = sc!;
+    return {
+      score: `${h}:${a}`,
+      h,
+      a,
+      homeName: __srvCtx.tn(x.home) || String(x.home || ""),
+      awayName: __srvCtx.tn(x.away) || String(x.away || ""),
+      comp: String(x.comp || "")
+    };
+  });
+  const counts: Record<string, number> = {};
+  for (const it of items.slice(0, 6)) {
+    counts[it.score] = (counts[it.score] || 0) + 1;
+  }
+  const overused = Object.entries(counts)
+    .filter(([, c]) => c >= 2)
+    .sort((x, y) => y[1] - x[1])
+    .map(([sc]) => sc);
+  const lastScore = items[0]?.score || null;
+  return { items, counts, overused, lastScore };
+}
+
+function buildMatchDynamicsSeed(f: any, ctx: any, recent: ReturnType<typeof collectRecentLeagueScores>) {
+  const hName = ctx?.sides?.home?.name || "Хозяева";
+  const aName = ctx?.sides?.away?.name || "Гости";
+  const powH = Number(__srvCtx.getTeamPowerScore?.(f?.home) || 0);
+  const powA = Number(__srvCtx.getTeamPowerScore?.(f?.away) || 0);
+  const subTierH = Number(ctx?.sides?.home?.subTier || 1);
+  const subTierA = Number(ctx?.sides?.away?.subTier || 1);
+  const powDiff = (powH - powA) + (subTierA - subTierH) * 4.0;
+  const homeEdge = ctx?.neutralField ? 0 : 0.24;
+
+  const mf = ctx?.matchFormat || { totalMinutes: 90 };
+  const durFactor = Math.max(0.2, Math.min(2.0, Number(mf.totalMinutes || 90) / 90));
+
+  let targetH = 1;
+  let targetA = 0;
+  let score = "1:0";
+  const avoidSet = new Set<string>(recent.overused || []);
+
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const uTempo = fullMatchRand();
+    // Spread across genuinely different football tempos: cagey (0.52-0.78), normal (0.85-1.22), open (1.30-1.75)
+    const tempoMod = uTempo < 0.28
+      ? 0.52 + fullMatchRand() * 0.26
+      : uTempo > 0.72
+        ? 1.30 + fullMatchRand() * 0.45
+        : 0.85 + fullMatchRand() * 0.37;
+    const tilt = (fullMatchRand() - 0.5) * 0.65;
+    const lamH = Math.max(0.18, Math.min(3.2, (1.12 + powDiff * 0.08 + homeEdge + tilt) * tempoMod * durFactor));
+    const lamA = Math.max(0.15, Math.min(3.0, (0.98 - powDiff * 0.08 - homeEdge * 0.35 - tilt) * tempoMod * durFactor));
+    let h = fullSamplePoisson(lamH, 6);
+    let a = fullSamplePoisson(lamA, 6);
+    if (h + a > 8 && fullMatchRand() < 0.7) {
+      if (h >= a && h > 0) h--;
+      else if (a > 0) a--;
+    }
+    const cand = `${h}:${a}`;
+    const isOverused = avoidSet.has(cand);
+    const isSameAsLast = recent.lastScore && cand === recent.lastScore;
+    if (isOverused && attempt < 13) continue;
+    if (isSameAsLast && attempt < 10 && fullMatchRand() < 0.82) continue;
+    targetH = h;
+    targetA = a;
+    score = cand;
+    break;
+  }
+
+  const diff = targetH - targetA;
+  let profileLabel = "";
+  let guide = "";
+  if (targetH === 0 && targetA === 0) {
+    profileLabel = "закрытая тактическая битва, надёжные вратари и минимум голов";
+    guide = `ориентир характера игры — вязкий, плотный футбол с высокой ценой ошибки и уверенной игрой вратарей/защиты (вероятный сухой счёт вроде 0:0)`;
+  } else if (diff === 0 && targetH === 1) {
+    profileLabel = "упорная ничья в равной борьбе";
+    guide = `ориентир характера игры — равный напряжённый матч с обменом голами и концовкой на грани (ориентир 1:1)`;
+  } else if (diff === 0) {
+    profileLabel = "открытая результативная ничья на встречных курсах";
+    guide = `ориентир характера игры — смелый атакующий футбол обеих команд, много опасных моментов и результативная ничья (ориентир ${score})`;
+  } else if (targetA === 0 && diff === 1) {
+    profileLabel = "сухая минимальная победа хозяев";
+    guide = `ориентир характера игры — прагматичный матч с «сухими» воротами «${hName}», «${aName}» не реализует свои редкие подходы (ориентир ${score})`;
+  } else if (targetA === 0 && diff >= 2) {
+    profileLabel = "уверенная сухая победа хозяев";
+    guide = `ориентир характера игры — полное игровое преимущество «${hName}» и надёжная игра сзади без пропущенных мячей (ориентир ${score})`;
+  } else if (targetH === 0 && diff === -1) {
+    profileLabel = "сухая выездная победа гостей";
+    guide = `ориентир характера игры — дисциплинированная оборона «${aName}» и точный удар на контратаке/стандарте, «${hName}» упирается в блок (ориентир ${score})`;
+  } else if (targetH === 0 && diff <= -2) {
+    profileLabel = "уверенная сухая победа гостей";
+    guide = `ориентир характера игры — хладнокровный выездной разбор от «${aName}» с «сухими» воротами (ориентир ${score})`;
+  } else if (diff >= 2) {
+    profileLabel = "результативная победа хозяев с запасом";
+    guide = `ориентир характера игры — яркий атакующий матч с ощутимым перевесом «${hName}» (ориентир ${score})`;
+  } else if (diff <= -2) {
+    profileLabel = "результативная выездная победа гостей";
+    guide = `ориентир характера игры — дерзкий, эффективный выезд «${aName}» с большим количеством моментов (ориентир ${score})`;
+  } else if (targetH + targetA >= 5) {
+    profileLabel = "голевой триллер с минимальной разницей";
+    guide = `ориентир характера игры — открытый матч без центра поля и качели по счёту (ориентир ${score})`;
+  } else {
+    profileLabel = diff > 0 ? "напряжённая победа хозяев в один мяч" : "напряжённая победа гостей в один мяч";
+    guide = `ориентир характера игры — плотный матч с развязкой в один мяч (ориентир ${score})`;
+  }
+
+  return {
+    targetH,
+    targetA,
+    score,
+    profileLabel,
+    guide,
+    secondHalfGuide: `не скатывайся автоматически к «2:1» во 2-м тайме — держи выбранный темп, сухость обороны или результативность (${profileLabel}, стартовый ориентир ${score}), если ход игры, удаления или тренерские установки не ломают сценарий`,
+    avoidScores: recent.overused
+  };
+}
+
 async function buildCtx(f: any) {
   const intra = __srvCtx.isIntraSquad(f);
   const hDispName = sideDisplayName(f, "home");
@@ -1419,6 +1577,8 @@ async function buildCtx(f: any) {
     awayWins: h2hFull.stats?.awayWins || 0,
     recent: last3
   };
+  ctx.recentLeagueScores = intra ? { items: [], counts: {}, overused: [], lastScore: null } : collectRecentLeagueScores(f, 8);
+  ctx.matchDynamicsSeed = buildMatchDynamicsSeed(f, ctx, ctx.recentLeagueScores);
   const dv = intra ? null : __srvCtx.db.derbies.find((d: any) => d.a === f.home && d.b === f.away || d.a === f.away && d.b === f.home);
   ctx.derby = intra
     ? `Внутрикомандный спарринг (${hDispName} против ${aDispName})`
@@ -2181,7 +2341,24 @@ ${broadcastBlock}
 Сгенерируй отрезок матча (${isEtPhase ? "ДОПОЛНИТЕЛЬНОЕ ВРЕМЯ, " : ""}минуты ${a}–${b} из ${totalMin}${partInfo && partInfo.totalParts > 0 ? `, часть ${partInfo.partNum} из ${partInfo.totalParts}` : ""}) строго в валидном JSON без markdown-обёртки и лишнего текста по единому формату вывода (раздел 11 промпта). Держи живой авторский язык комментатора, не повторяй однотипные зачины и помни о реалистичности фолов (много лёгких фолов БЕЗ карточки) и редкости красных карточек.`;
   u += ` Ориентир по числу игровых событий в этом отрезке: ${Math.max(isEtPhase ? 6 : 10, Math.round(span / 45 * 50))}–${Math.max(isEtPhase ? 14 : 18, Math.round(span / 45 * 85))}.`;
   if (!isEtPhase) {
-    u += ` Вратари не непробиваемы: хорошие удары в угол и выходы 1-на-1 не должны бесконечно упираться в сейвы, а гости играют смело и тоже регулярно создают моменты и забивают на контратаках и стандартах.`;
+    u += ` Баланс реализации и сухости: вратари не непробиваемы, но счёт НЕ обязан включать голы обеих команд — сухие победы (1:0, 2:0, 0:1, 0:2, 3:0), нулевые ничьи (0:0), ничьи (1:1, 2:2) и результативные матчи (3:1, 3:2, 4:1 и т.д.) одинаково естественны. НЕ притягивай «обязательный» гол гостей или камбэк ради счёта 2:1!`;
+    const rls = ctx.recentLeagueScores;
+    const mds = ctx.matchDynamicsSeed;
+    if (rls?.items?.length) {
+      const listTxt = rls.items.slice(0, 6).map((x: any) => `${x.homeName} ${x.score} ${x.awayName}`).join("; ");
+      u += `\n- НЕДАВНИЕ РЕЗУЛЬТАТЫ В ЛИГЕ (ДЛЯ РАЗНООБРАЗИЯ СЧЁТА): ${listTxt}.`;
+      if (Array.isArray(rls.overused) && rls.overused.length > 0) {
+        u += ` ВНИМАНИЕ — СЧЁТ ${rls.overused.join(", ")} УЖЕ ПОВТОРЯЛСЯ В ПОСЛЕДНИХ МАТЧАХ! СТРОГО избегай повторения этого счёта, если конкретный ход игры/установка администратора прямо не приводят к нему.`;
+      } else if (rls.lastScore) {
+        u += ` Постарайся не повторять подряд счёт предыдущей игры (${rls.lastScore}).`;
+      }
+    }
+    if (mds && !adminBySide.home && !adminBySide.away) {
+      u += a === 1
+        ? `\n- СТАРТОВЫЙ ПРОФИЛЬ РЕЗУЛЬТАТИВНОСТИ (против однообразия счетов): ${mds.guide}. Это естественный ориентир темпа, надёжности вратарей и реализации на этот конкретный матч — придерживайся его через реальные игровые эпизоды (сейвы, промахи, блоки или, наоборот, вскрытие обороны), если раннее удаление или явный перекос в тактике не задают иной ход.`
+        : `\n- НАПОМИНАНИЕ ПО РАЗНООБРАЗИЮ СЧЁТА ВО 2-М ТАЙМЕ: ${mds.secondHalfGuide}.`;
+    }
+    u += `\n`;
   }
   u += ` Жёсткие правила точности хроники: (1) температуру и город арены бери ТОЧНО из разделов 1 и 4 (не выдумывай другие градусы и не называй московскую арену «подмосковной»); (2) если судья показывает жёлтую/красную карточку — ОБЯЗАТЕЛЬНО выноси её отдельным событием type="yellow"/"red", а не прячь только внутри текста foul; (3) игрок со скамейки не имеет права участвовать в эпизодах на поле до события type="sub", а игрока основы нельзя называть «только что вышедшим/выведенным в игру»; (4) не выдумывай завышенные цифры вроде «уже более 20 фолов», если столько фолов реально не было; (5) объявление о добавленных минутах помечай type="highlight", а НЕ type="fact"${ctx?.commentatorBooth?.duo ? `; (6) в эфирном дуэте ОБЯЗАТЕЛЬНО заполняй поле "speaker" у КАЖДОГО игрового события (включая shot, highlight, save, tackle)` : ""}.`;
   if (isEtPhase) {
