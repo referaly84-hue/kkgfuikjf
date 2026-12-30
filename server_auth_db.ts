@@ -621,6 +621,9 @@ var KV_CHUNK_MAX_ROWS = 20;
 var SYNC_CHUNK_MAX_BYTES = 512 * 1024;
 var SYNC_QUERY_TIMEOUT_MS = 25e3;
 var SYNC_STATEMENT_TIMEOUT_SQL = "SET LOCAL statement_timeout = '25000'";
+var SYNC_LOCK_TIMEOUT_SQL = "SET LOCAL lock_timeout = '5000'";
+var metaInitializedSent = false;
+var lastMetaSavedAt = 0;
 function buildUpsertChunks(rows: any[], maxRows: number, maxBytes: number) {
   const chunks: Array<{ rows: any[]; bytes: number }> = [];
   let cur: any[] = [];
@@ -917,6 +920,7 @@ async function syncState(
     try {
       await c.query("BEGIN");
       await c.query(SYNC_STATEMENT_TIMEOUT_SQL);
+      await c.query(SYNC_LOCK_TIMEOUT_SQL);
       await c.query("SELECT pg_advisory_xact_lock(hashtext('vrpl_tbl:__full__'))");
       for (const d of allDiffs) {
         await c.query(`DELETE FROM ${d.table}`);
@@ -938,6 +942,8 @@ async function syncState(
     } finally {
       c.release();
     }
+    metaInitializedSent = true;
+    lastMetaSavedAt = savedAt;
     for (const d of allDiffs) applyDiffToLastSynced(d);
     return { upserts: ups, deletes: dels };
   }
@@ -947,6 +953,7 @@ async function syncState(
     try {
       await c.query("BEGIN");
       await c.query(SYNC_STATEMENT_TIMEOUT_SQL);
+      await c.query(SYNC_LOCK_TIMEOUT_SQL);
       await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`vrpl_tbl:${d.table}`]);
       if (d.del.length) await deleteKeys(c, d.table, d.del);
       if (d.up.length) await upsertRows(c, d.table, d.up, { queryTimeoutMs: SYNC_QUERY_TIMEOUT_MS });
@@ -974,8 +981,18 @@ async function syncState(
     }
     applyDiffToLastSynced(d);
   }
-  await q(`INSERT INTO meta (key, value) VALUES ('saved_at', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [String(savedAt)]);
-  await q(`INSERT INTO meta (key, value) VALUES ('initialized', 'true'::jsonb) ON CONFLICT (key) DO NOTHING`);
+  try {
+    if (savedAt > lastMetaSavedAt) {
+      await q(`INSERT INTO meta (key, value) VALUES ('saved_at', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [String(savedAt)]);
+      lastMetaSavedAt = savedAt;
+    }
+    if (!metaInitializedSent) {
+      await q(`INSERT INTO meta (key, value) VALUES ('initialized', 'true'::jsonb) ON CONFLICT (key) DO NOTHING`);
+      metaInitializedSent = true;
+    }
+  } catch (metaErr: any) {
+    console.warn("PostgreSQL: обновление meta после commit пропущено:", metaErr?.message || metaErr);
+  }
   return { upserts: ups, deletes: dels };
 }
 async function pgGetTableVersions(): Promise<Record<string, number>> {
@@ -1448,7 +1465,7 @@ async function pgLoadSessions() {
   for (const row of r.rows) out[row.token] = row.data;
   return out;
 }
-var STATE_DELAY_MS = 1500;
+var STATE_DELAY_MS = 3000;
 var _syncRetryFailures = 0;
 var SYNC_RETRY_BASE_MS = 5e3;
 var SYNC_RETRY_MAX_MS = 60e3;

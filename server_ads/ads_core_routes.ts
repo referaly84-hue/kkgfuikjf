@@ -59,13 +59,18 @@ import { SEASON_PRIZES, computePredictionLeaderboard } from './predictions_natio
 export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
   let cachedAdsgramSdkJs = '';
   let cachedAdsgramSdkAt = 0;
+  let adsgramSdkFailedAt = 0;
   let adsgramSdkFetchInFlight: Promise<string> | null = null;
   const ADSGRAM_SDK_TTL_MS = 25 * 60 * 1000;
+  const ADSGRAM_SDK_FAIL_TTL_MS = 60 * 1000;
 
   async function getCachedAdsgramSdk(forceRefresh = false): Promise<string> {
     const now = Date.now();
     if (!forceRefresh && cachedAdsgramSdkJs && now - cachedAdsgramSdkAt < ADSGRAM_SDK_TTL_MS) {
       return cachedAdsgramSdkJs;
+    }
+    if (!forceRefresh && !cachedAdsgramSdkJs && adsgramSdkFailedAt && now - adsgramSdkFailedAt < ADSGRAM_SDK_FAIL_TTL_MS) {
+      return '';
     }
     if (!adsgramSdkFetchInFlight) {
       adsgramSdkFetchInFlight = (async () => {
@@ -75,16 +80,18 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
               'User-Agent': 'Mozilla/5.0 (compatible; VirtRPL-Adsgram-Proxy/1.0)',
               Accept: 'application/javascript, text/javascript, */*',
             },
-            signal: AbortSignal.timeout(10000),
+            signal: AbortSignal.timeout(4000),
           });
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const text = await resp.text();
           if (text && !text.trimStart().startsWith('<') && text.length > 10000 && text.includes('Adsgram')) {
             cachedAdsgramSdkJs = text;
             cachedAdsgramSdkAt = Date.now();
+            adsgramSdkFailedAt = 0;
           }
           return cachedAdsgramSdkJs;
         } catch (err) {
+          adsgramSdkFailedAt = Date.now();
           if (cachedAdsgramSdkJs) return cachedAdsgramSdkJs;
           throw err;
         } finally {

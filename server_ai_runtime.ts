@@ -259,7 +259,8 @@ function persistAiUsageToSettings() {
     aiUsageSaveTimer = setTimeout(() => {
       aiUsageSaveTimer = null;
       try { __srvCtx.save("settings"); } catch {}
-    }, 3000);
+    }, 60_000);
+    aiUsageSaveTimer.unref?.();
   }
 }
 
