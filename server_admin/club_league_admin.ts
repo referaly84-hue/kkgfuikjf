@@ -2270,7 +2270,7 @@ __srvCtx.app.post("/api/admin/fixture", __srvCtx.admin, (req, res) => {
       delete __srvCtx.timers[f.id];
       const newStart = __srvCtx.realAt(f).getTime();
       const waitMs = newStart - Date.now();
-      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 240) * 1e3;
+      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 360) * 1e3;
       if (waitMs <= 1e3) {
         __srvCtx.beginLive(f.id);
       } else if (waitMs <= leadMs + 6e4 && waitMs <= 2147483647) {
@@ -2535,7 +2535,7 @@ __srvCtx.app.post("/api/admin/round/real-date", __srvCtx.admin, (req, res) => {
       delete __srvCtx.timers[f.id];
       const newStart = __srvCtx.realAt(f).getTime();
       const waitMs = newStart - Date.now();
-      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 240) * 1e3;
+      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 360) * 1e3;
       if (waitMs <= 1e3) {
         __srvCtx.beginLive(f.id);
       } else if (waitMs <= leadMs + 6e4 && waitMs <= 2147483647) {
@@ -2634,7 +2634,7 @@ __srvCtx.app.post("/api/admin/round/real-time", __srvCtx.admin, (req, res) => {
       delete __srvCtx.timers[f.id];
       const newStart = __srvCtx.realAt(f).getTime();
       const waitMs = newStart - Date.now();
-      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 240) * 1e3;
+      const leadMs = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 360) * 1e3;
       if (waitMs <= 1e3) {
         __srvCtx.beginLive(f.id);
       } else if (waitMs <= leadMs + 6e4 && waitMs <= 2147483647) {

@@ -3527,7 +3527,7 @@ __srvCtx.app.post("/api/admin/players/portraits-stop", __srvCtx.admin, (req: any
   res.json({ ok: 1 });
 });
 __srvCtx.app.get("/api/admin/ai-queue", __srvCtx.admin, (req: any, res: any) => {
-  const now = Date.now(), lead = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 240) * 1e3, horizon = now + 14 * 864e5;
+  const now = Date.now(), lead = (__srvCtx.db.settings.aiLeadSec !== void 0 ? +__srvCtx.db.settings.aiLeadSec : 360) * 1e3, horizon = now + 14 * 864e5;
   const items = [];
   for (const f of __srvCtx.seasonFx()) {
     const auto = __srvCtx.isAutoFx(f), t = __srvCtx.realAt(f).getTime();
@@ -3565,7 +3565,7 @@ __srvCtx.app.get("/api/admin/ai-queue", __srvCtx.admin, (req: any, res: any) => 
     auto: !!__srvCtx.db.settings.auto,
     leadSec: lead / 1e3,
     maxAiCalls: +__srvCtx.db.settings.maxAiCalls || 12,
-    parallel: +__srvCtx.db.settings.aiParallel || 2,
+    parallel: +__srvCtx.db.settings.aiParallel || 4,
     running: __srvCtx.running,
     queued: __srvCtx.queue.length,
     keys: __srvCtx.provList().length,

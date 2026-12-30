@@ -1337,6 +1337,8 @@ async function reconcileDesyncedCompletedMatches() {
 
 __srvCtx.invalidateAgg();
 
+const DEFAULT_AI_LEAD_SEC = 360;
+
 function runAutoStartTick() {
   try {
     __srvCtx.reclaimStaleMatches?.();
@@ -1345,7 +1347,9 @@ function runAutoStartTick() {
   }
   if (!db?.settings?.auto) return;
   if (!Array.isArray(db?.players) || db.players.length === 0) return;
-  if (__srvCtx.areAllProvidersAuthBlocked()) return;
+  const now = Date.now();
+  const allBlockedNow = __srvCtx.areAllProvidersAuthBlocked(now);
+  if (allBlockedNow) return;
   try {
     __srvCtx.maybeAutoStartSeasonBreak();
     const chNt = __srvCtx.syncNationalTeamFixtures();
@@ -1354,11 +1358,13 @@ function runAutoStartTick() {
   } catch (e: any) {
     console.error("auto sync nt/friendly:", e?.message);
   }
-  const now = Date.now(), lead = (db.settings.aiLeadSec !== void 0 ? +db.settings.aiLeadSec : 240) * 1e3;
+  const lead = (db.settings.aiLeadSec !== void 0 ? Math.max(0, +db.settings.aiLeadSec) : DEFAULT_AI_LEAD_SEC) * 1e3;
   const inGlobalAutoCooldown = now < Number(__srvCtx.globalAutoRetryCooldownUntil || 0);
-  let skippedEmptySaved = false;
-  let retryEnqueuedThisTick = false;
+  let fixturesChanged = false;
+
+  const dueCandidates: Array<{ f: any; t: number }> = [];
   for (const f of db.fixtures || []) {
+    if (!f) continue;
     if (f.season && f.season !== __srvCtx.S()) continue;
     if (__srvCtx.isOwnedByOtherInstance(f)) continue;
     if (__srvCtx.getSeasonBreakBlockReason(f)) continue;
@@ -1371,18 +1377,61 @@ function runAutoStartTick() {
       else if (waitMs <= 2147483647) __srvCtx.timers[f.id] = setTimeout(() => __srvCtx.beginLive(f.id), waitMs);
       continue;
     }
-    if (f.status !== "scheduled" || f.noAuto || !__srvCtx.isAutoFx(f)) continue;
-    if (inGlobalAutoCooldown) continue;
-    if ((f.autoRetries || 0) > 0 && retryEnqueuedThisTick) continue;
+    if (f.status !== "scheduled" || !__srvCtx.isAutoFx(f)) continue;
     if (f.comp === __srvCtx.FRIENDLY_COMP && f.friendlyId) {
       const fr = (db.friendlyRequests || []).find((x: any) => x.id === f.friendlyId);
       if (!fr || fr.status !== "approved" || fr.adminApproval !== "approved") continue;
     }
-    if (f.autoRetryAt && now < f.autoRetryAt) continue;
     const t = __srvCtx.realAt(f).getTime();
     if (!Number.isFinite(t)) continue;
     if (t - lead > now) continue;
     if (now - t > __srvCtx.AI_MAX_LATE_MS) continue;
+
+    // Auto-recover fixtures locked out only by a transient auth block or resolved squad shortage (never manual exclusions).
+    if (f.noAuto) {
+      const errStr = String(f.err || "");
+      const isAuthLock = /ключ.{0,25}(заблокирован|401|403)|нет ключей/i.test(errStr);
+      const isSquadLock = /недостаточно игроков|нет игроков|состав.{0,20}пуст|заявк.{0,20}пуст/i.test(errStr);
+      if (isAuthLock) {
+        f.noAuto = false;
+        f.err = "";
+        f.autoRetryAt = 0;
+        fixturesChanged = true;
+      } else if (isSquadLock && typeof __srvCtx.squadOf === "function") {
+        const minPlayers = typeof __srvCtx.resolveMinMatchPlayers === "function"
+          ? __srvCtx.resolveMinMatchPlayers(f)
+          : (f?.noRestrictions ? 1 : 11);
+        const hLen = f.home ? __srvCtx.squadOf(f.home).length : 0;
+        const aLen = f.away ? __srvCtx.squadOf(f.away).length : 0;
+        if (hLen >= minPlayers && aLen >= minPlayers) {
+          f.noAuto = false;
+          f.err = "";
+          f.autoRetryAt = 0;
+          fixturesChanged = true;
+        } else {
+          continue;
+        }
+      } else {
+        continue;
+      }
+    }
+
+    dueCandidates.push({ f, t });
+  }
+
+  // Always prioritize earliest/overdue kickoffs so urgent matches never wait behind later fixtures.
+  dueCandidates.sort((a, b) => a.t - b.t);
+
+  let retryEnqueuedThisTick = false;
+  for (const { f, t } of dueCandidates) {
+    const isRetry = (f.autoRetries || 0) > 0;
+    const isOverdue = now >= t;
+    // Never let a global cooldown freeze fresh scheduled matches or severely late retries.
+    if (inGlobalAutoCooldown && isRetry && now - t < 120_000) continue;
+    // Before kickoff, stagger retries to 1 per tick; once kickoff has passed, dispatch all due retries promptly.
+    if (isRetry && retryEnqueuedThisTick && !isOverdue) continue;
+    if (f.autoRetryAt && now < f.autoRetryAt) continue;
+
     if (f.comp === "national" || f.comp === "national_u21") {
       const ntType = f.ntTeamType === "u21" || f.comp === "national_u21" ? "u21" : "main";
       __srvCtx.ensureRussiaNationalSquadForSim(ntType);
@@ -1399,13 +1448,18 @@ function runAutoStartTick() {
       if (hLen < minPlayers || aLen < minPlayers) {
         const missingTid = hLen < minPlayers ? f.home : f.away;
         const missingLen = hLen < minPlayers ? hLen : aLen;
+        const hasRosterPlayers = typeof __srvCtx.rosterOf === "function" && missingTid
+          ? __srvCtx.rosterOf(missingTid).length >= minPlayers
+          : false;
+        // If an owned club simply hasn't submitted its squad yet before kickoff, wait quietly instead of permanently locking the match.
+        if (!isOverdue && hasRosterPlayers) continue;
         const missingName = __srvCtx.tn(missingTid);
         f.noAuto = true;
         f.autoRetryAt = 0;
         f.err = missingLen === 0
           ? `В составе команды «${missingName}» нет игроков для проведения матча.`
           : `В составе команды «${missingName}» недостаточно игроков для проведения матча (${missingLen} из ${minPlayers}).`;
-        skippedEmptySaved = true;
+        fixturesChanged = true;
         stabilityCtrl?.recordGenerationFailure({
           fixture: f,
           errText: f.err,
@@ -1420,10 +1474,10 @@ function runAutoStartTick() {
       const tourLbl = `${__srvCtx.compName(f.comp)} · ${__srvCtx.roundLabel(f)}`;
       void stabilityCtrl.ensurePreTourBackup(tourKey, tourLbl);
     }
-    if ((f.autoRetries || 0) > 0) retryEnqueuedThisTick = true;
+    if (isRetry) retryEnqueuedThisTick = true;
     __srvCtx.enqueue(f.id, false, false);
   }
-  if (skippedEmptySaved) __srvCtx.save("fixtures");
+  if (fixturesChanged) __srvCtx.save("fixtures");
 }
 
 function getPreMatchAlertsCtx(): PreMatchAlertsContext {
@@ -1553,7 +1607,7 @@ async function startBackgroundWorkers() {
 
   scheduleWorkerInterval(runDailySyncTick, 36e5);
   scheduleWorkerTimeout(runAutoStartTick, 2e3);
-  scheduleWorkerInterval(runAutoStartTick, 5e3);
+  scheduleWorkerInterval(runAutoStartTick, 3e3);
   scheduleWorkerTimeout(__srvCtx.checkMidnightScheduleTick, 3e3);
   scheduleWorkerInterval(__srvCtx.checkMidnightScheduleTick, 2e4);
   scheduleWorkerTimeout(checkPreMatchTgAlertsTick, 6e3);
@@ -1878,7 +1932,7 @@ function getCampsCtx(): CampsTournamentsContext {
           delete __srvCtx.timers[f.id];
           const newStart = __srvCtx.realAt(f).getTime();
           const waitMs = newStart - Date.now();
-          const leadMs = (db.settings.aiLeadSec !== void 0 ? +db.settings.aiLeadSec : 240) * 1e3;
+          const leadMs = (db.settings.aiLeadSec !== void 0 ? +db.settings.aiLeadSec : DEFAULT_AI_LEAD_SEC) * 1e3;
           if (waitMs <= 1e3) {
             __srvCtx.beginLive(f.id);
           } else if (waitMs <= leadMs + 6e4 && waitMs <= 2147483647) {

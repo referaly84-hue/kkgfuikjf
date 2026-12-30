@@ -48,7 +48,7 @@ export async function renderAdminAiSystemSettingsTab(rt: AdminTabRuntime): Promi
     };
     const aqSaveBtn = __cliCtx.$('#aq_save');
     if (aqSaveBtn) aqSaveBtn.onclick = async () => {
-      await __cliCtx.act(() => __cliCtx.api('/admin/settings', { aiLeadSec: +(__cliCtx.$('#aq_lead')?.value || 0), maxAiCalls: +(__cliCtx.$('#aq_cap')?.value || 10), aiParallel: +(__cliCtx.$('#aq_par')?.value || 2) }), 'Сохранено');
+      await __cliCtx.act(() => __cliCtx.api('/admin/settings', { aiLeadSec: +(__cliCtx.$('#aq_lead')?.value || 0), maxAiCalls: +(__cliCtx.$('#aq_cap')?.value || 10), aiParallel: +(__cliCtx.$('#aq_par')?.value || 4) }), 'Сохранено');
       re();
     };
     ab.querySelectorAll('[data-qrun]').forEach((b: any) => b.onclick = async () => {
@@ -412,11 +412,11 @@ export async function renderAdminAiSystemSettingsTab(rt: AdminTabRuntime): Promi
             </div>
             <div>
               <label>Матчей в ИИ одновременно</label>
-              <input id="ai_parallel" type="number" min="1" value="${cfg.aiParallel || 2}">
+              <input id="ai_parallel" type="number" min="1" value="${cfg.aiParallel || 4}">
             </div>
             <div>
               <label>Запрос за … сек до матча</label>
-              <input id="ai_lead_sec" type="number" min="0" max="900" value="${cfg.aiLeadSec ?? 240}">
+              <input id="ai_lead_sec" type="number" min="0" max="900" value="${cfg.aiLeadSec ?? 360}">
             </div>
             <div>
               <label>Запросов на матч (части)</label>
@@ -509,8 +509,8 @@ export async function renderAdminAiSystemSettingsTab(rt: AdminTabRuntime): Promi
             workerSecret: ab.querySelector('#ai_worker_secret')?.value || '',
             clearWorkerSecret: !!(clearEl && clearEl.checked),
             maxAiCalls: +(ab.querySelector('#ai_max_calls')?.value || 12),
-            aiParallel: +(ab.querySelector('#ai_parallel')?.value || 2),
-            aiLeadSec: +(ab.querySelector('#ai_lead_sec')?.value ?? 240),
+            aiParallel: +(ab.querySelector('#ai_parallel')?.value || 4),
+            aiLeadSec: +(ab.querySelector('#ai_lead_sec')?.value ?? 360),
             chunks: +(ab.querySelector('#ai_chunks')?.value || 2),
             grounding: !!ab.querySelector('#ai_grounding')?.checked,
             auto: !!ab.querySelector('#ai_auto')?.checked

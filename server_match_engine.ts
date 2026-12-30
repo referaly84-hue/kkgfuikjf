@@ -4208,8 +4208,30 @@ function enqueue(id: string, force = false, manual = true) {
   pumpQ();
 }
 
+function sortQueueByUrgency() {
+  queue.sort((a, b) => {
+    if (a.manual !== b.manual) return a.manual ? -1 : 1;
+    const fa = __srvCtx.fx(a.id);
+    const fb = __srvCtx.fx(b.id);
+    const ta = fa ? __srvCtx.realAt(fa).getTime() : Number.MAX_SAFE_INTEGER;
+    const tb = fb ? __srvCtx.realAt(fb).getTime() : Number.MAX_SAFE_INTEGER;
+    const va = Number.isFinite(ta) ? ta : Number.MAX_SAFE_INTEGER;
+    const vb = Number.isFinite(tb) ? tb : Number.MAX_SAFE_INTEGER;
+    return va - vb;
+  });
+}
+
 function pumpQ() {
-  while (running < (+__srvCtx.db.settings.aiParallel || 2) && queue.length) {
+  const baseParallel = Math.max(1, +__srvCtx.db.settings.aiParallel || 4);
+  const now = Date.now();
+  while (queue.length) {
+    sortQueueByUrgency();
+    const head = queue[0];
+    const hf = head ? __srvCtx.fx(head.id) : null;
+    const headKickoff = hf ? __srvCtx.realAt(hf).getTime() : Infinity;
+    const headUrgent = !!head?.manual || (Number.isFinite(headKickoff) && headKickoff - now <= 120_000);
+    const effectiveParallel = headUrgent ? baseParallel + 1 : baseParallel;
+    if (running >= effectiveParallel) break;
     running++;
     const job = queue.shift()!;
     runMatch(job.id, { manual: job.manual }).catch((e) => console.error("runMatch", e)).finally(() => {
@@ -4600,16 +4622,20 @@ async function runMatch(id: string, opts: { manual?: boolean } = {}) {
         } else {
           f.autoRetries = (f.autoRetries || 0) + 1;
           f.noAuto = false;
+          const kickoffMs = __srvCtx.realAt(f).getTime();
+          const isUrgentMatch = Number.isFinite(kickoffMs) && kickoffMs - Date.now() <= 180_000;
           const baseBackoffMs = e?.retryAfterMs
-            ? __srvCtx.clamp(Number(e.retryAfterMs), 15e3, 180e3)
+            ? __srvCtx.clamp(Number(e.retryAfterMs), 5e3, isUrgentMatch ? 30e3 : 45e3)
             : (e?.daily || e?.quotaExhausted)
-              ? 120e3
-              : Math.min(180e3, 25e3 * f.autoRetries);
-          const jitterMs = Math.floor(Math.random() * 15e3);
+              ? (isUrgentMatch ? 20e3 : 35e3)
+              : isUrgentMatch
+                ? Math.min(25e3, 8e3 * f.autoRetries)
+                : Math.min(45e3, 12e3 * f.autoRetries);
+          const jitterMs = Math.floor(Math.random() * (isUrgentMatch ? 4e3 : 6e3));
           const backoffMs = baseBackoffMs + jitterMs;
           f.autoRetryAt = Date.now() + backoffMs;
           if (isTemporaryCooldown || e?.status === 429) {
-            globalAutoRetryCooldownUntil = Math.max(globalAutoRetryCooldownUntil, Date.now() + Math.min(baseBackoffMs, 60e3));
+            globalAutoRetryCooldownUntil = Math.max(globalAutoRetryCooldownUntil, Date.now() + Math.min(baseBackoffMs, 15e3));
           }
         }
       }
@@ -5533,7 +5559,7 @@ function reclaimStaleMatches(now = Date.now()) {
       : null;
     f.autoRetries = Number(f.autoRetries || 0) + 1;
     if (!f.noAuto) {
-      f.autoRetryAt = Math.max(Number(f.autoRetryAt || 0), now + 15_000);
+      f.autoRetryAt = Math.max(Number(f.autoRetryAt || 0), now + 5_000);
     }
     if (!f.err) f.err = errMsg;
     persistFixtureFast(f);
